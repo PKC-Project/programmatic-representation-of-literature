@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Der Panther — Multisensory PKS Literature Artifact</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0B0C0E;
+      --panel: #121418;
+      --panel-elev: #181B21;
+      --ink: #EAE5DA;
+      --ink-muted: #989388;
+      --border: #262A33;
+      --gold: #C89E52;
+      --gold-dim: rgba(200, 158, 82, 0.22);
+      --accent-blue: #6F8FA8;
+      --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 28px;
+      background: rgba(11, 12, 14, 0.92);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .poem-title {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+    }
+
+    .poem-subtitle {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 7px 12px;
+      background: var(--panel);
+      color: var(--ink-muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .pill-btn.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(200, 158, 82, 0.1);
+    }
+
+    .audio-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      display: inline-block;
+    }
+
+    .pill-btn.active .audio-dot {
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    /* Main Split Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      min-height: 0;
+    }
+
+    /* Left: Multisensory Canvas Stage */
+    .stage-col {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      background: #07080A;
+      min-height: 500px;
+    }
+
+    .canvas-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 380px;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    canvas#sensoryCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .act-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(11, 12, 14, 0.78);
+      padding: 6px 10px;
+      border: 1px solid rgba(200, 158, 82, 0.35);
+      backdrop-filter: blur(4px);
+    }
+
+    .hint-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      background: rgba(11, 12, 14, 0.75);
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      max-width: 280px;
+      text-align: right;
+    }
+
+    /* Interactive Control Deck below Canvas */
+    .control-deck {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .slider-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .slider-val {
+      color: var(--gold);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      background: var(--gold);
+      border: 2px solid var(--bg);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      background: var(--gold);
+      border: 2px solid var(--bg);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .action-trigger {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 10px 18px;
+      background: rgba(200, 158, 82, 0.12);
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .action-trigger:hover {
+      background: var(--gold);
+      color: var(--bg);
+    }
+
+    .metaphor-caption {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+      border-left: 2px solid var(--gold);
+      padding-left: 12px;
+    }
+
+    /* Right: Poem & Literary Pedagogy Column */
+    .text-col {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      overflow-y: auto;
+    }
+
+    .stanza-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .stanza-tab {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 14px 10px;
+      background: transparent;
+      color: var(--ink-muted);
+      border: none;
+      border-right: 1px solid var(--border);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .stanza-tab:last-child {
+      border-right: none;
+    }
+
+    .stanza-tab:hover {
+      color: var(--ink);
+    }
+
+    .stanza-tab.active {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+      background: var(--panel);
+    }
+
+    .poem-body {
+      padding: 28px 32px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .stanza-card {
+      padding: 18px 20px;
+      border: 1px solid transparent;
+      border-left: 2px solid var(--border);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      opacity: 0.45;
+    }
+
+    .stanza-card:hover {
+      opacity: 0.8;
+      border-left-color: var(--ink-muted);
+    }
+
+    .stanza-card.active {
+      opacity: 1;
+      background: var(--panel-elev);
+      border-color: var(--border);
+      border-left: 2px solid var(--gold);
+    }
+
+    .stanza-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .rhyme-tag {
+      color: var(--ink-muted);
+    }
+
+    .verse-line {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      line-height: 1.55;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .rhyme-letter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-blue);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .meter-mode .rhyme-letter {
+      opacity: 1;
+    }
+
+    .stressed {
+      transition: color 0.2s ease;
+    }
+
+    .meter-mode .stressed {
+      color: var(--gold);
+      text-decoration: underline;
+      text-decoration-color: rgba(200, 158, 82, 0.45);
+      text-underline-offset: 4px;
+    }
+
+    .missing-beat {
+      display: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #D96B52;
+      margin-left: 8px;
+      padding: 1px 6px;
+      border: 1px dashed rgba(217, 107, 82, 0.5);
+    }
+
+    .meter-mode .missing-beat {
+      display: inline-block;
+    }
+
+    .translation-block {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+      display: none;
+    }
+
+    .show-en .translation-block {
+      display: block;
+    }
+
+    /* Pedagogical Analysis Box */
+    .pedagogy-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 18px 20px;
+      margin-top: auto;
+    }
+
+    .pedagogy-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+      margin-bottom: 8px;
+    }
+
+    .pedagogy-box h3 {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    .pedagogy-box p {
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      line-height: 1.6;
+    }
+
+    /* Meter Beat Visualizer Bar */
+    .beat-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .beat-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .beat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: transparent;
+      transition: all 0.15s ease;
+    }
+
+    .beat-dot.lit {
+      background: var(--gold);
+      border-color: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    .beat-dot.void {
+      border-style: dashed;
+      border-color: #D96B52;
+    }
+
+    /* Footer Signature */
+    .pks-footer {
+      padding: 12px 28px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .pks-footer strong {
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .stage-col {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        min-height: 440px;
+      }
+      .poem-body {
+        padding: 20px;
+      }
+      .verse-line {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Header -->
+    <header class="topbar">
+      <div class="title-group">
+        <h1 class="poem-title">Der Panther</h1>
+        <span class="poem-subtitle">Rainer Maria Rilke &middot; Im Jardin des Plantes, Paris (1902/03)</span>
+      </div>
+      <div class="toolbar">
+        <button id="btnAudio" class="pill-btn" aria-pressed="false">
+          <span class="audio-dot"></span>
+          <span id="audioLabel">Soundscape: Off</span>
+        </button>
+        <button id="btnMeter" class="pill-btn" aria-pressed="false">
+          Meter &amp; Form Lens
+        </button>
+        <button id="btnLang" class="pill-btn" aria-pressed="false">
+          English Gloss: Off
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+
+      <!-- Left Column: Interactive Sensory Stage -->
+      <section class="stage-col" aria-label="Interactive multisensory canvas">
+        <div class="canvas-container" id="canvasWrap">
+          <canvas id="sensoryCanvas"></canvas>
+          <div class="stage-overlay-top">
+            <div class="act-badge" id="actBadge">Stanza I // Die Stäbe</div>
+            <div class="hint-badge" id="hintBadge">Move cursor horizontally to feel the passing bars; adjust gaze exhaustion below.</div>
+          </div>
+        </div>
+
+        <div class="control-deck">
+          <div class="control-row" id="controlsRow">
+            <div class="slider-group" id="primarySliderWrap">
+              <div class="slider-label-row">
+                <span id="sliderLabel">Perceived Bars (Gaze Exhaustion)</span>
+                <span class="slider-val" id="sliderVal">18 bars</span>
+              </div>
+              <input type="range" id="primarySlider" min="6" max="100" value="18" />
+            </div>
+
+            <button id="btnPupilTrigger" class="action-trigger" style="display:none;">
+              Lift Curtain of the Pupil (Click / Hold)
+            </button>
+          </div>
+
+          <div class="metaphor-caption" id="metaphorCaption">
+            <strong>Visual &amp; Acoustic Metaphor:</strong> As the panther's gaze grows exhausted, the passing iron bars multiply and blur until the sunlit botanical world of the <em>Jardin des Plantes</em> dissolves into total void.
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Authentic Poem & Literary Pedagogy -->
+      <section class="text-col" id="textCol" aria-label="Poem text and literary analysis">
+        <div class="stanza-tabs" role="tablist">
+          <button class="stanza-tab active" role="tab" data-stanza="0">I. The Gaze</button>
+          <button class="stanza-tab" role="tab" data-stanza="1">II. The Circle</button>
+          <button class="stanza-tab" role="tab" data-stanza="2">III. The Pupil</button>
+        </div>
+
+        <div class="poem-body">
+
+          <!-- Stanza I -->
+          <article class="stanza-card active" data-stanza="0">
+            <div class="stanza-header">
+              <span>Strophe I &middot; Äußere Wahrnehmung</span>
+              <span class="rhyme-tag">Kreuzreim (a b a b)</span>
+            </div>
+            <div class="verse-line">
+              <span>Sein <span class="stressed">Blick</span> ist <span class="stressed">vom</span> Vo<span class="stressed">rü</span>ber<span class="stressed">gehn</span> der <span class="stressed">Stä</span>be</span>
+              <span class="rhyme-letter">a (5)</span>
+            </div>
+            <div class="verse-line">
+              <span>so <span class="stressed">müd</span> ge<span class="stressed">wor</span>den, <span class="stressed">daß</span> er <span class="stressed">nichts</span> mehr <span class="stressed">hält</span>.</span>
+              <span class="rhyme-letter">b (5)</span>
+            </div>
+            <div class="verse-line">
+              <span>Ihm <span class="stressed">ist</span>, als <span class="stressed">ob</span> es <span class="stressed">tau</span>send <span class="stressed">Stä</span>be <span class="stressed">gä</span>be</span>
+              <span class="rhyme-letter">a (5)</span>
+            </div>
+            <div class="verse-line">
+              <span>und <span class="stressed">hin</span>ter <span class="stressed">tau</span>send <span class="stressed">Stä</span>ben <span class="stressed">kei</span>ne <span class="stressed">Welt</span>.</span>
+              <span class="rhyme-letter">b (5)</span>
+            </div>
+            <div class="translation-block">
+              His gaze has from the passing of the bars<br />
+              grown so weary that it holds nothing more.<br />
+              To him it seems as though there were a thousand bars,<br />
+              and behind a thousand bars, no world.
+            </div>
+          </article>
+
+          <!-- Stanza II -->
+          <article class="stanza-card" data-stanza="1">
+            <div class="stanza-header">
+              <span>Strophe II &middot; Gebannte Kraft</span>
+              <span class="rhyme-tag">Kreuzreim (c d c d)</span>
+            </div>
+            <div class="verse-line">
+              <span>Der <span class="stressed">wei</span>che <span class="stressed">Gang</span> ge<span class="stressed">schmei</span>dig <span class="stressed">star</span>ker <span class="stressed">Schrit</span>te,</span>
+              <span class="rhyme-letter">c (5)</span>
+            </div>
+            <div class="verse-line">
+              <span>der <span class="stressed">sich</span> im <span class="stressed">al</span>ler<span class="stressed">klein</span>sten <span class="stressed">Krei</span>se <span class="stressed">dreht</span>,</span>
+              <span class="rhyme-letter">d (5)</span>
+            </div>
+            <div class="verse-line">
+              <span>ist <span class="stressed">wie</span> ein <span class="stressed">Tanz</span> von <span class="stressed">Kraft</span> um <span class="stressed">ei</span>ne <span class="stressed">Mit</span>te,</span>
+              <span class="rhyme-letter">c (5)</span>
+            </div>
+            <div class="verse-line">
+              <span>in <span class="stressed">der</span> be<span class="stressed">täubt</span> ein <span class="stressed">gro</span>ßer <span class="stressed">Wil</span>le <span class="stressed">steht</span>.</span>
+              <span class="rhyme-letter">d (5)</span>
+            </div>
+            <div class="translation-block">
+              The soft gait of supple, powerful strides,<br />
+              turning in the very smallest of circles,<br />
+              is like a dance of strength around a center<br />
+              in which a mighty will stands numbed.
+            </div>
+          </article>
+
+          <!-- Stanza III -->
+          <article class="stanza-card" data-stanza="2">
+            <div class="stanza-header">
+              <span>Strophe III &middot; Inneres Erlöschen</span>
+              <span class="rhyme-tag">Kreuzreim (e f e f)</span>
+            </div>
+            <div class="verse-line">
+              <span>Nur <span class="stressed">manch</span>mal <span class="stressed">schiebt</span> der <span class="stressed">Vor</span>hang <span class="stressed">der</span> Pu<span class="stressed">pil</span>le</span>
+              <span class="rhyme-letter">e (5)</span>
+            </div>
+            <div class="verse-line">
+              <span>sich <span class="stressed">laut</span>los <span class="stressed">auf</span> &ndash;. Dann <span class="stressed">geht</span> ein <span class="stressed">Bild</span> hi<span class="stressed">nein</span>,</span>
+              <span class="rhyme-letter">f (5)</span>
+            </div>
+            <div class="verse-line">
+              <span>geht <span class="stressed">durch</span> der <span class="stressed">Glie</span>der <span class="stressed">an</span>ge<span class="stressed">spann</span>te <span class="stressed">Stil</span>le &ndash;</span>
+              <span class="rhyme-letter">e (5)</span>
+            </div>
+            <div class="verse-line">
+              <span>und <span class="stressed">hört</span> im <span class="stressed">Her</span>zen <span class="stressed">auf</span> zu <span class="stressed">sein</span>.<span class="missing-beat">−1 beat</span></span>
+              <span class="rhyme-letter">f (4!)</span>
+            </div>
+            <div class="translation-block">
+              Only at times the curtain of the pupil<br />
+              lifts silently &mdash;. Then an image enters in,<br />
+              travels through the tense silence of the limbs &mdash;<br />
+              and in the heart, ceases to be.
+            </div>
+          </article>
+
+          <!-- Literary Context & Meter Box -->
+          <aside class="pedagogy-box">
+            <div class="pedagogy-kicker" id="pedKicker">Dinggedicht &middot; Perspective Shift</div>
+            <h3 id="pedTitle">From Observation to Subjectivity</h3>
+            <p id="pedBody">
+              In this iconic <em>Dinggedicht</em> (object poem), Rilke reverses reality: the bars appear to move past the panther (<em>Vorübergehn der Stäbe</em>), not the animal past the bars. Exhaustion shrinks ontology itself—when perception saturates, the outside world ceases to exist.
+            </p>
+            <div class="beat-strip">
+              <span>IAMBIC PULSE:</span>
+              <div class="beat-dots" id="beatDots">
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+                <span class="beat-dot"></span>
+              </div>
+              <span id="beatText" style="margin-left:auto;">5-beat pentameter</span>
+            </div>
+          </aside>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- PKS Workshop Signature -->
+    <footer class="pks-footer">
+      <span><strong>Programmatic Knowledge Synthesis (PKS)</strong> Workshop Artifact &middot; Literature &amp; Multisensory Pedagogy</span>
+      <span>Concept: R. M. Rilke &mdash; <em>Der Panther</em> (Symbolism / Dinggedicht)</span>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      /* ===========================================================
+         1. STATE & PEDAGOGICAL CONTENT
+         =========================================================== */
+      const canvas = document.getElementById('sensoryCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrap = document.getElementById('canvasWrap');
+
+      let width = 800;
+      let height = 500;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let activeStanza = 0; // 0 = Bars, 1 = Circle, 2 = Pupil
+      let pointerX = 0.5;
+      let pointerY = 0.5;
+      let time = 0;
+
+      // Stanza 1 parameters
+      let barExhaustion = 18; // 6 to 100
+      let barScrollOffset = 0;
+      let lastBarCrossIndex = 0;
+
+      // Stanza 2 parameters
+      let cageTightness = 65; // 15 (wide) to 95 (allerkleinsten Kreise)
+      let orbitAngle = 0;
+      const trailPoints = [];
+
+      // Stanza 3 parameters
+      let pupilHolding = false;
+      let pupilOpenness = 0; // 0 = closed curtain, 1 = fully open
+      const lightParticles = [];
+      let heartPulse = 0;
+      let extinctionFlash = 0;
+
+      // Meter pulse tracking
+      let meterStep = 0;
+      let lastBeatTime = 0;
+
+      const stanzaData = [
+        {
+          badge: 'Stanza I // Die Stäbe',
+          hint: 'Move cursor across the bars; raise Gaze Exhaustion to watch the world vanish.',
+          sliderLabel: 'Gaze Exhaustion (Perceived Bars)',
+          sliderMin: 6,
+          sliderMax: 100,
+          sliderDefault: 18,
+          formatVal: (v) => (v >= 92 ? '1,000+ bars (keine Welt)' : `${Math.round(v * 10)} perceived bars`),
+          metaphor: '<strong>Visual &amp; Acoustic Metaphor:</strong> As the panther\'s gaze grows exhausted, the passing iron bars multiply and blur until the sunlit botanical world of the <em>Jardin des Plantes</em> dissolves into total void.',
+          pedKicker: 'Stanza I · Perceptual Reversal',
+          pedTitle: 'When Repetition Erases the World',
+          pedBody: 'Rilke writes that the bars pass by (<em>Vorübergehn der Stäbe</em>)—shifting agency away from the caged animal. As sensory fatigue peaks, the world beyond the enclosure is no longer merely unreachable; perceptually, it ceases to exist (<em>keine Welt</em>).',
+          beatText: '5-beat iambic pentameter'
+        },
+        {
+          badge: 'Stanza II // Der Kreis',
+          hint: 'Tighten the Cage Radius to compress kinetic energy around the numbed center of will.',
+          sliderLabel: 'Spatial Confinement (Smallest Circle)',
+          sliderMin: 15,
+          sliderMax: 95,
+          sliderDefault: 65,
+          formatVal: (v) => (v >= 80 ? 'Allerkleinster Kreis' : `${v}% Confinement`),
+          metaphor: '<strong>Visual &amp; Acoustic Metaphor:</strong> Fluid muscular energy orbits an unmoving, numbed core of will. Tightening the circle accelerates the hypnotic pacing while trapping kinetic force inside an endless loop.',
+          pedKicker: 'Stanza II · Kinetic Paradox',
+          pedTitle: 'A Dance of Power Around a Numbed Will',
+          pedBody: 'Notice the sonic softness of alliteration (<em>Gang geschmeidig starker Schritte</em>) paired with claustrophobic geometry. The panther retains immense latent force (<em>Kraft</em>), yet captivity turns power into a circular ritual around a stunned center (<em>betäubter Wille</em>).',
+          beatText: '5-beat circular cadence'
+        },
+        {
+          badge: 'Stanza III // Die Pupille',
+          hint: 'Click and hold anywhere on the canvas (or press the button) to silently lift the pupil\'s curtain.',
+          sliderLabel: '',
+          metaphor: '<strong>Visual &amp; Acoustic Metaphor:</strong> Lifting the curtain admits a fleeting luminous image that travels down tense, silent nerve filaments toward the heart—where both light and harmonic resonance abruptly cut off.',
+          pedKicker: 'Stanza III · Structural Truncation',
+          pedTitle: 'The Missing Fifth Beat in the Heart',
+          pedBody: 'Every line in the poem runs in strict 5-beat iambic pentameter—except the very last line (<em>und hört im Herzen auf zu sein</em>), which drops to 4 beats. Turn on the <strong>Meter &amp; Form Lens</strong> to see how the abrupt rhythmic void mirrors the extinction of the image inside the heart.',
+          beatText: 'Final line: 4 beats (−1 void)'
+        }
+      ];
+
+      /* ===========================================================
+         2. PROCEDURAL WEB AUDIO ENGINE (NO EXTERNAL FILES NEEDED)
+         =========================================================== */
+      let audioCtx = null;
+      let audioEnabled = false;
+      let masterGain = null;
+      let droneOsc1 = null;
+      let droneOsc2 = null;
+      let droneFilter = null;
+      let droneGain = null;
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0;
+        masterGain.connect(audioCtx.destination);
+
+        // Ambient low resonant drone (represents the numbed will / cage resonance)
+        droneFilter = audioCtx.createBiquadFilter();
+        droneFilter.type = 'lowpass';
+        droneFilter.frequency.value = 180;
+
+        droneGain = audioCtx.createGain();
+        droneGain.gain.value = 0.14;
+
+        droneOsc1 = audioCtx.createOscillator();
+        droneOsc1.type = 'sine';
+        droneOsc1.frequency.value = 65.41; // C2
+
+        droneOsc2 = audioCtx.createOscillator();
+        droneOsc2.type = 'triangle';
+        droneOsc2.frequency.value = 98.0; // G2 (fifth)
+
+        droneOsc1.connect(droneFilter);
+        droneOsc2.connect(droneFilter);
+        droneFilter.connect(droneGain);
+        droneGain.connect(masterGain);
+
+        droneOsc1.start();
+        droneOsc2.start();
+      }
+
+      function toggleAudio() {
+        initAudio();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        audioEnabled = !audioEnabled;
+        const now = audioCtx.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(audioEnabled ? 0.55 : 0.0, now, 0.25);
+
+        const btn = document.getElementById('btnAudio');
+        const label = document.getElementById('audioLabel');
+        btn.classList.toggle('active', audioEnabled);
+        btn.setAttribute('aria-pressed', String(audioEnabled));
+        label.textContent = audioEnabled ? 'Soundscape: On' : 'Soundscape: Off';
+      }
+
+      // Soft metallic bar pass pulse (Stanza 1)
+      function playBarPassSound(exhaustionNorm) {
+        if (!audioEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        osc.type = 'sine';
+        const baseFreq = 130 + (1 - exhaustionNorm) * 90;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, now + 0.14);
+
+        filter.type = 'bandpass';
+        filter.frequency.value = 320;
+        filter.Q.value = 3;
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.06 * (1 - exhaustionNorm * 0.5), now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      // Soft velvet pawbeat synchronized to iambic cadence (Stanza 2)
+      function playPawBeat(isStressed) {
+        if (!audioEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isStressed ? 92 : 68, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(isStressed ? 0.16 : 0.06, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+
+      // Luminous shimmer when an image enters the pupil (Stanza 3)
+      function playImageShimmer() {
+        if (!audioEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const freqs = [392.0, 493.88, 587.33, 739.99]; // Gmaj7 shimmer
+        const freq = freqs[Math.floor(Math.random() * freqs.length)];
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.07, now + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.95);
+      }
+
+      // Sudden dry mute / hollow thud when image ceases in the heart (Stanza 3)
+      function playHeartExtinction() {
+        if (!audioEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(84, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.12);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.14);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      function updateDroneMood() {
+        if (!audioEnabled || !audioCtx || !droneFilter) return;
+        const now = audioCtx.currentTime;
+        if (activeStanza === 0) {
+          const norm = (barExhaustion - 6) / 94;
+          droneFilter.frequency.setTargetAtTime(220 - norm * 140, now, 0.2);
+          droneGain.gain.setTargetAtTime(0.13, now, 0.2);
+        } else if (activeStanza === 1) {
+          const norm = (cageTightness - 15) / 80;
+          droneFilter.frequency.setTargetAtTime(140 + norm * 160, now, 0.2);
+          droneGain.gain.setTargetAtTime(0.18, now, 0.2);
+        } else {
+          // Stanza 3: hushed, tense silence (angespannte Stille)
+          droneFilter.frequency.setTargetAtTime(95 + pupilOpenness * 180, now, 0.25);
+          droneGain.gain.setTargetAtTime(0.06 + pupilOpenness * 0.08, now, 0.25);
+        }
+      }
+
+      /* ===========================================================
+         3. CANVAS RENDERERS FOR EACH STANZA
+         =========================================================== */
+      function resizeCanvas() {
+        const rect = canvasWrap.getBoundingClientRect();
+        width = Math.max(300, rect.width);
+        height = Math.max(320, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // STANZA I: Passing Bars & Dissolving World
+      function renderStanzaOne(dt) {
+        const norm = (barExhaustion - 6) / 94; // 0 (clear) -> 1 (thousand bars, no world)
+        const worldAlpha = Math.max(0, 1 - norm * 1.15);
+
+        // Background: distant Paris Jardin des Plantes warm daylight fading into void
+        const bgGrad = ctx.createRadialGradient(
+          width * 0.5, height * 0.48, 20,
+          width * 0.5, height * 0.5, width * 0.65
+        );
+        bgGrad.addColorStop(0, `rgba(218, 178, 108, ${0.42 * worldAlpha})`);
+        bgGrad.addColorStop(0.45, `rgba(88, 112, 92, ${0.28 * worldAlpha})`);
+        bgGrad.addColorStop(1, '#060708');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Faint botanical foliage & dappled sunlight beyond the bars
+        if (worldAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = worldAlpha * 0.55;
+          for (let i = 0; i < 9; i++) {
+            const x = ((i * 137 + Math.sin(time * 0.35 + i) * 18) % (width + 120)) - 60;
+            const y = height * 0.35 + Math.cos(i * 1.4 + time * 0.2) * (height * 0.22);
+            const r = 45 + (i % 4) * 28;
+            const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+            g.addColorStop(0, 'rgba(232, 200, 134, 0.55)');
+            g.addColorStop(1, 'rgba(232, 200, 134, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Scroll speed responds gently to cursor offset from center
+        const driftSpeed = 38 + (pointerX - 0.5) * 140;
+        barScrollOffset += driftSpeed * dt;
+
+        // Number of visible bars scales with exhaustion
+        const barCount = Math.floor(6 + norm * 48);
+        const spacing = width / barCount;
+        const barWidth = Math.max(4, spacing * (0.28 + norm * 0.52));
+
+        // Trigger soft pulse sound as bars cross center gaze
+        const currentCrossIndex = Math.floor(barScrollOffset / Math.max(24, spacing));
+        if (currentCrossIndex !== lastBarCrossIndex) {
+          lastBarCrossIndex = currentCrossIndex;
+          if (Math.abs(driftSpeed) > 12) {
+            playBarPassSound(norm);
+          }
+        }
+
+        // Secondary ghost layer (motion exhaustion / afterimage of "tausend Stäbe")
+        if (norm > 0.25) {
+          ctx.fillStyle = `rgba(14, 15, 18, ${0.45 * norm})`;
+          const ghostOffset = (barScrollOffset * 0.52) % spacing;
+          for (let x = -spacing; x < width + spacing; x += spacing * 0.7) {
+            ctx.fillRect(x + ghostOffset, 0, barWidth * 0.7, height);
+          }
+        }
+
+        // Foreground Iron Bars
+        const wrappedOffset = ((barScrollOffset % spacing) + spacing) % spacing;
+        for (let x = -spacing; x < width + spacing; x += spacing) {
+          const bx = x + wrappedOffset;
+          const barGrad = ctx.createLinearGradient(bx, 0, bx + barWidth, 0);
+          barGrad.addColorStop(0, '#07080A');
+          barGrad.addColorStop(0.28, `rgba(42, 46, 54, ${0.7 - norm * 0.45})`);
+          barGrad.addColorStop(0.55, '#0F1115');
+          barGrad.addColorStop(1, '#050607');
+          ctx.fillStyle = barGrad;
+          ctx.fillRect(bx, 0, barWidth, height);
+        }
+
+        // Subtle vignette (exhausted peripheral tunnel vision)
+        const vig = ctx.createRadialGradient(
+          width * 0.5, height * 0.5, width * (0.35 - norm * 0.22),
+          width * 0.5, height * 0.5, width * 0.68
+        );
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, `rgba(4, 5, 7, ${0.72 + norm * 0.24})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, width, height);
+
+        // Poetic whisper when world dissolves completely
+        if (norm > 0.85) {
+          ctx.save();
+          ctx.globalAlpha = (norm - 0.85) / 0.15 * 0.75;
+          ctx.font = 'italic 24px "Cormorant Garamond", Georgia, serif';
+          ctx.fillStyle = '#C89E52';
+          ctx.textAlign = 'center';
+          ctx.fillText('… und hinter tausend Stäben keine Welt.', width * 0.5, height * 0.52);
+          ctx.restore();
+        }
+      }
+
+      // STANZA II: The Smallest Circle & Numbed Will
+      function renderStanzaTwo(dt) {
+        ctx.fillStyle = '#08090C';
+        ctx.fillRect(0, 0, width, height);
+
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const norm = (cageTightness - 15) / 80; // 0 = spacious, 1 = tightest circle
+        const maxR = Math.min(width, height) * 0.37;
+        const minR = Math.min(width, height) * 0.10;
+        const orbitR = maxR - norm * (maxR - minR);
+
+        // Architectural cage perimeter grid (subtle octagonal/circular floor markings)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(200, 158, 82, 0.10)';
+        ctx.lineWidth = 1;
+        for (let r = minR; r <= maxR + 30; r += 36) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Active confinement boundary ring
+        ctx.strokeStyle = 'rgba(200, 158, 82, 0.32)';
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, orbitR + 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Advance sinuous panther orbit ("Tanz von Kraft")
+        const angularVel = 1.05 + norm * 1.85;
+        orbitAngle += angularVel * dt;
+
+        // Subtle muscular undulation around circular track
+        const ripple = Math.sin(orbitAngle * 5) * (4 - norm * 2.5);
+        const px = cx + Math.cos(orbitAngle) * (orbitR + ripple);
+        const py = cy + Math.sin(orbitAngle) * (orbitR + ripple);
+
+        trailPoints.push({ x: px, y: py, alpha: 1 });
+        if (trailPoints.length > 95) trailPoints.shift();
+
+        // Draw sinuous kinetic ribbon (supple, powerful strides)
+        for (let i = 1; i < trailPoints.length; i++) {
+          const p0 = trailPoints[i - 1];
+          const p1 = trailPoints[i];
+          const ratio = i / trailPoints.length;
+          ctx.strokeStyle = `rgba(200, 158, 82, ${ratio * 0.85})`;
+          ctx.lineWidth = 1 + ratio * (6 + norm * 3);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+
+        // Leading kinetic node (the prowling body)
+        const headGlow = ctx.createRadialGradient(px, py, 2, px, py, 26);
+        headGlow.addColorStop(0, 'rgba(245, 224, 175, 0.95)');
+        headGlow.addColorStop(0.4, 'rgba(200, 158, 82, 0.45)');
+        headGlow.addColorStop(1, 'rgba(200, 158, 82, 0)');
+        ctx.fillStyle = headGlow;
+        ctx.beginPath();
+        ctx.arc(px, py, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tension tether lines connecting kinetic edge to the numbed center
+        ctx.strokeStyle = `rgba(200, 158, 82, ${0.12 + norm * 0.18})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        // Central "Großer Wille" (Stunned / Numbed Core)
+        const corePulse = 1 + Math.sin(time * 1.4) * 0.04;
+        const coreR = (18 + norm * 10) * corePulse;
+        const coreGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, coreR * 2.2);
+        coreGrad.addColorStop(0, 'rgba(130, 155, 175, 0.55)');
+        coreGrad.addColorStop(0.45, 'rgba(40, 48, 58, 0.35)');
+        coreGrad.addColorStop(1, 'rgba(8, 9, 12, 0)');
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(165, 185, 200, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR * 0.55, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Subtle Center Label
+        ctx.font = '10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = 'rgba(165, 185, 200, 0.65)';
+        ctx.textAlign = 'center';
+        ctx.fillText('BETÄUBTER WILLE', cx, cy + coreR + 18);
+      }
+
+      // STANZA III: The Curtain of the Pupil & Vanishing Image
+      function renderStanzaThree(dt) {
+        ctx.fillStyle = '#07080A';
+        ctx.fillRect(0, 0, width, height);
+
+        const cx = width * 0.5;
+        const eyeY = height * 0.34;
+        const heartY = height * 0.78;
+
+        // Smoothly open or close the curtain of the pupil
+        const targetOpen = pupilHolding ? 1 : 0;
+        pupilOpenness += (targetOpen - pupilOpenness) * Math.min(1, dt * 4.5);
+
+        // Spawn luminous image particles when curtain is parted
+        if (pupilOpenness > 0.35 && Math.random() < 0.28 * pupilOpenness) {
+          const angle = (Math.random() - 0.5) * Math.PI * 0.85;
+          const dist = 110 + Math.random() * 90;
+          lightParticles.push({
+            x: cx + Math.sin(angle) * dist,
+            y: eyeY - Math.cos(angle) * dist * 0.6,
+            phase: 'entering', // entering -> limbs -> extinguished
+            progress: 0,
+            hue: 35 + Math.random() * 18,
+            size: 2.2 + Math.random() * 2.4,
+            offset: (Math.random() - 0.5) * 46
+          });
+          if (Math.random() < 0.22) playImageShimmer();
+        }
+
+        // Draw "der Glieder angespannte Stille" (tense silent filaments from eye to heart)
+        ctx.save();
+        for (let i = -3; i <= 3; i++) {
+          const spread = i * 20;
+          ctx.strokeStyle = `rgba(200, 158, 82, ${0.06 + pupilOpenness * 0.14})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx + spread * 0.45, eyeY + 18);
+          ctx.bezierCurveTo(
+            cx + spread * 1.4, eyeY + (heartY - eyeY) * 0.38,
+            cx + spread * 1.1, eyeY + (heartY - eyeY) * 0.72,
+            cx, heartY
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Update & draw luminous image fragments traveling from eye -> tense limbs -> heart extinction
+        for (let i = lightParticles.length - 1; i >= 0; i--) {
+          const p = lightParticles[i];
+          if (p.phase === 'entering') {
+            p.x += (cx - p.x) * dt * 2.8;
+            p.y += (eyeY - p.y) * dt * 2.8;
+            if (Math.hypot(p.x - cx, p.y - eyeY) < 12) {
+              p.phase = 'limbs';
+              p.progress = 0;
+            }
+            ctx.fillStyle = `hsla(${p.hue}, 70%, 72%, 0.85)`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.phase === 'limbs') {
+            p.progress += dt * 0.75;
+            const t = p.progress;
+            const px = cx + Math.sin(t * Math.PI) * p.offset;
+            const py = eyeY + (heartY - eyeY) * t;
+            const fade = t < 0.85 ? 1 : (1 - t) / 0.15;
+
+            ctx.fillStyle = `hsla(${p.hue}, 75%, 70%, ${fade * 0.9})`;
+            ctx.beginPath();
+            ctx.arc(px, py, p.size * (1 - t * 0.35), 0, Math.PI * 2);
+            ctx.fill();
+
+            if (p.progress >= 1) {
+              // Image reaches the heart and ceases to exist
+              heartPulse = Math.min(1, heartPulse + 0.35);
+              extinctionFlash = 1;
+              if (Math.random() < 0.35) playHeartExtinction();
+              lightParticles.splice(i, 1);
+            }
+          }
+        }
+
+        // Draw the Heart Void ("und hört im Herzen auf zu sein")
+        heartPulse = Math.max(0, heartPulse - dt * 1.6);
+        extinctionFlash = Math.max(0, extinctionFlash - dt * 2.8);
+
+        const hr = 24 + heartPulse * 10;
+        const heartGrad = ctx.createRadialGradient(cx, heartY, 2, cx, heartY, hr * 2.2);
+        heartGrad.addColorStop(0, '#040506');
+        heartGrad.addColorStop(0.5, `rgba(217, 107, 82, ${0.12 + extinctionFlash * 0.25})`);
+        heartGrad.addColorStop(1, 'rgba(7, 8, 10, 0)');
+        ctx.fillStyle = heartGrad;
+        ctx.beginPath();
+        ctx.arc(cx, heartY, hr * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(217, 107, 82, ${0.28 + heartPulse * 0.4})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, heartY, 16, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = '10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = 'rgba(217, 107, 82, 0.72)';
+        ctx.textAlign = 'center';
+        ctx.fillText('HERZ // HÖRT AUF ZU SEIN', cx, heartY + 34);
+
+        // Draw the Eye & "Vorhang der Pupille" (Curtain of the Pupil)
+        const eyeW = Math.min(width * 0.34, 210);
+        const eyeH = 8 + pupilOpenness * 64;
+
+        ctx.save();
+        // Almond aperture path
+        ctx.beginPath();
+        ctx.moveTo(cx - eyeW, eyeY);
+        ctx.quadraticCurveTo(cx, eyeY - eyeH, cx + eyeW, eyeY);
+        ctx.quadraticCurveTo(cx, eyeY + eyeH, cx - eyeW, eyeY);
+        ctx.closePath();
+
+        // Clip inside the open eye
+        ctx.save();
+        ctx.clip();
+
+        // Luminous amber feline iris
+        const irisGrad = ctx.createRadialGradient(cx, eyeY, 6, cx, eyeY, eyeW * 0.55);
+        irisGrad.addColorStop(0, '#050506');
+        irisGrad.addColorStop(0.35, `rgba(200, 158, 82, ${0.85 * pupilOpenness})`);
+        irisGrad.addColorStop(0.75, `rgba(110, 78, 32, ${0.55 * pupilOpenness})`);
+        irisGrad.addColorStop(1, '#090A0D');
+        ctx.fillStyle = irisGrad;
+        ctx.fillRect(cx - eyeW, eyeY - 90, eyeW * 2, 180);
+
+        // Vertical slit pupil expanding when light enters
+        ctx.fillStyle = '#040507';
+        ctx.beginPath();
+        ctx.ellipse(cx, eyeY, 8 + pupilOpenness * 16, 48, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Eye contour line
+        ctx.strokeStyle = `rgba(200, 158, 82, ${0.4 + pupilOpenness * 0.5})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = '10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = 'rgba(200, 158, 82, 0.72)';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          pupilOpenness > 0.2 ? 'VORHANG OFFEN // EIN BILD GEHT HINEIN' : 'VORHANG DER PUPILLE (HOLD TO OPEN)',
+          cx,
+          eyeY - eyeH - 16
+        );
+      }
+
+      /* ===========================================================
+         4. IAMBIC METER PULSE VISUALIZER
+         =========================================================== */
+      const beatDots = document.querySelectorAll('#beatDots .beat-dot');
+      function updateMeterPulse(nowMs) {
+        const beatInterval = activeStanza === 1 ? (620 - ((cageTightness - 15) / 80) * 200) : 680;
+        if (nowMs - lastBeatTime >= beatInterval) {
+          lastBeatTime = nowMs;
+          meterStep = (meterStep + 1) % 5;
+
+          beatDots.forEach((dot, idx) => {
+            dot.classList.remove('lit', 'void');
+            if (activeStanza === 2 && idx === 4) {
+              // Highlight the missing 5th beat in the final line
+              dot.classList.add('void');
+            } else if (idx === meterStep) {
+              dot.classList.add('lit');
+            }
+          });
+
+          if (activeStanza === 1) {
+            playPawBeat(meterStep === 0 || meterStep === 2);
+          }
+        }
+      }
+
+      /* ===========================================================
+         5. MAIN ANIMATION LOOP
+         =========================================================== */
+      let prevTs = performance.now();
+      function animate(ts) {
+        const dt = Math.min(0.05, (ts - prevTs) / 1000);
+        prevTs = ts;
+        time += dt;
+
+        updateDroneMood();
+        updateMeterPulse(ts);
+
+        if (activeStanza === 0) {
+          renderStanzaOne(dt);
+        } else if (activeStanza === 1) {
+          renderStanzaTwo(dt);
+        } else {
+          renderStanzaThree(dt);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      /* ===========================================================
+         6. UI WIRING & INTERACTIONS
+         =========================================================== */
+      const tabs = document.querySelectorAll('.stanza-tab');
+      const cards = document.querySelectorAll('.stanza-card');
+      const slider = document.getElementById('primarySlider');
+      const sliderWrap = document.getElementById('primarySliderWrap');
+      const sliderLabel = document.getElementById('sliderLabel');
+      const sliderVal = document.getElementById('sliderVal');
+      const btnPupilTrigger = document.getElementById('btnPupilTrigger');
+
+      function selectStanza(index) {
+        activeStanza = index;
+        const data = stanzaData[index];
+
+        tabs.forEach((t, i) => t.classList.toggle('active', i === index));
+        cards.forEach((c, i) => c.classList.toggle('active', i === index));
+
+        document.getElementById('actBadge').textContent = data.badge;
+        document.getElementById('hintBadge').textContent = data.hint;
+        document.getElementById('metaphorCaption').innerHTML = data.metaphor;
+        document.getElementById('pedKicker').textContent = data.pedKicker;
+        document.getElementById('pedTitle').textContent = data.pedTitle;
+        document.getElementById('pedBody').innerHTML = data.pedBody;
+        document.getElementById('beatText').textContent = data.beatText;
+
+        if (index === 2) {
+          sliderWrap.style.display = 'none';
+          btnPupilTrigger.style.display = 'inline-block';
+        } else {
+          sliderWrap.style.display = 'flex';
+          btnPupilTrigger.style.display = 'none';
+          sliderLabel.textContent = data.sliderLabel;
+          slider.min = data.sliderMin;
+          slider.max = data.sliderMax;
+          const currentVal = index === 0 ? barExhaustion : cageTightness;
+          slider.value = currentVal;
+          sliderVal.textContent = data.formatVal(currentVal);
+        }
+
+        trailPoints.length = 0;
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => selectStanza(Number(tab.dataset.stanza)));
+      });
+
+      cards.forEach((card) => {
+        card.addEventListener('click', () => selectStanza(Number(card.dataset.stanza)));
+      });
+
+      slider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        if (activeStanza === 0) {
+          barExhaustion = val;
+        } else if (activeStanza === 1) {
+          cageTightness = val;
+        }
+        sliderVal.textContent = stanzaData[activeStanza].formatVal(val);
+      });
+
+      // Canvas mouse/touch interactions
+      canvasWrap.addEventListener('pointermove', (e) => {
+        const rect = canvasWrap.getBoundingClientRect();
+        pointerX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        pointerY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      });
+
+      canvasWrap.addEventListener('pointerdown', () => {
+        if (activeStanza === 2) pupilHolding = true;
+      });
+      window.addEventListener('pointerup', () => {
+        pupilHolding = false;
+      });
+
+      btnPupilTrigger.addEventListener('pointerdown', () => {
+        pupilHolding = true;
+      });
+      btnPupilTrigger.addEventListener('pointerup', () => {
+        pupilHolding = false;
+      });
+      btnPupilTrigger.addEventListener('pointerleave', () => {
+        pupilHolding = false;
+      });
+
+      // Spacebar support for Stanza 3 pupil curtain
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && activeStanza === 2) {
+          e.preventDefault();
+          pupilHolding = true;
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') pupilHolding = false;
+      });
+
+      // Topbar Toggles
+      document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+
+      document.getElementById('btnMeter').addEventListener('click', (e) => {
+        const active = e.currentTarget.classList.toggle('active');
+        e.currentTarget.setAttribute('aria-pressed', String(active));
+        document.getElementById('textCol').classList.toggle('meter-mode', active);
+      });
+
+      document.getElementById('btnLang').addEventListener('click', (e) => {
+        const active = e.currentTarget.classList.toggle('active');
+        e.currentTarget.setAttribute('aria-pressed', String(active));
+        e.currentTarget.textContent = active ? 'English Gloss: On' : 'English Gloss: Off';
+        document.getElementById('textCol').classList.toggle('show-en', active);
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      selectStanza(0);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

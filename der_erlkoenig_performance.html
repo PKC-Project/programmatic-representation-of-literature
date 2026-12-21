@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Der Erlkönig — Live Multisensory Performance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050609;
+      --ink: #EDEAE2;
+      --muted: rgba(237, 234, 226, 0.52);
+      --gold: #E4C47C;
+      --child: #B9DCFF;
+      --father: #DFC3A6;
+      --violence: #E86A58;
+      --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Full-bleed Generative Stage */
+    canvas#stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Subtle atmospheric vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(circle at center, transparent 36%, rgba(3, 4, 7, 0.78) 100%);
+      transition: background 1.5s ease;
+    }
+
+    /* Opening Curtain Overlay */
+    .curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      background: radial-gradient(circle at 50% 45%, rgba(15, 20, 30, 0.84) 0%, rgba(4, 5, 8, 0.96) 75%);
+      backdrop-filter: blur(8px);
+      transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 1.4s ease;
+    }
+
+    .curtain.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .curtain-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .curtain h1 {
+      font-size: clamp(46px, 8vw, 96px);
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      line-height: 1.05;
+      margin-bottom: 14px;
+      color: var(--ink);
+      text-shadow: 0 0 40px rgba(185, 220, 255, 0.14);
+    }
+
+    .curtain-author {
+      font-size: clamp(18px, 2.4vw, 24px);
+      font-style: italic;
+      font-weight: 300;
+      color: var(--muted);
+      margin-bottom: 42px;
+    }
+
+    .curtain-options {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 34px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .lang-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .lang-pill:hover {
+      border-color: rgba(255, 255, 255, 0.45);
+      color: var(--ink);
+    }
+
+    .lang-pill.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(228, 196, 124, 0.08);
+    }
+
+    .enter-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 16px 38px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid rgba(237, 234, 226, 0.45);
+      cursor: pointer;
+      transition: all 0.4s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .enter-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 32px rgba(228, 196, 124, 0.18);
+      letter-spacing: 0.26em;
+    }
+
+    .curtain-note {
+      margin-top: 26px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      color: rgba(237, 234, 226, 0.36);
+      max-width: 440px;
+      line-height: 1.6;
+    }
+
+    /* Live Performance Center Stage Typography */
+    .performance-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 8vw 110px;
+      pointer-events: none;
+    }
+
+    .persona-aura {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.9s ease, transform 0.9s ease, color 0.8s ease;
+    }
+
+    .persona-aura.visible {
+      opacity: 0.72;
+      transform: translateY(0);
+    }
+
+    .verse-stage {
+      max-width: 900px;
+      text-align: center;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .verse-line {
+      font-size: clamp(26px, 4.1vw, 48px);
+      font-weight: 400;
+      line-height: 1.32;
+      letter-spacing: 0.015em;
+      color: var(--ink);
+      opacity: 0;
+      transform: translateY(14px);
+      filter: blur(5px);
+      transition:
+        opacity 0.95s ease,
+        transform 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 1.0s ease,
+        color 0.8s ease,
+        text-shadow 0.8s ease;
+    }
+
+    .verse-line.in {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+
+    .verse-line.out {
+      opacity: 0;
+      transform: translateY(-10px);
+      filter: blur(4px);
+    }
+
+    /* Word-by-word soft spoken illumination */
+    .spoken-word {
+      display: inline-block;
+      transition: opacity 0.35s ease, text-shadow 0.35s ease, transform 0.35s ease;
+      opacity: 0.72;
+    }
+
+    .spoken-word.lit {
+      opacity: 1;
+      text-shadow: 0 0 22px currentColor;
+    }
+
+    /* Persona Typographic Signatures */
+    .voice-narrator .verse-line {
+      color: #EAE7DF;
+      text-shadow: 0 2px 26px rgba(0, 0, 0, 0.75);
+    }
+
+    .voice-father .verse-line {
+      color: var(--father);
+      letter-spacing: 0.01em;
+      text-shadow: 0 2px 28px rgba(190, 128, 72, 0.22);
+    }
+
+    .voice-child .verse-line {
+      color: var(--child);
+      text-shadow: 0 0 26px rgba(145, 200, 255, 0.35);
+      animation: subtleTremor 0.22s infinite alternate ease-in-out;
+    }
+
+    .voice-erlkoenig .verse-line {
+      font-style: italic;
+      font-weight: 300;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 34px rgba(228, 196, 124, 0.45);
+      animation: etherealDrift 4.5s infinite ease-in-out;
+    }
+
+    .voice-erlkoenig-dark .verse-line {
+      font-style: italic;
+      font-weight: 500;
+      color: var(--violence);
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 36px rgba(232, 106, 88, 0.55);
+    }
+
+    .voice-finale .verse-line {
+      color: #DCD9D2;
+      letter-spacing: 0.06em;
+      font-weight: 300;
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.12);
+    }
+
+    .subtitle-whisper {
+      margin-top: 26px;
+      font-size: clamp(15px, 1.8vw, 19px);
+      font-style: italic;
+      font-weight: 300;
+      color: rgba(237, 234, 226, 0.48);
+      max-width: 680px;
+      text-align: center;
+      line-height: 1.5;
+      min-height: 28px;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    .subtitle-whisper.visible {
+      opacity: 1;
+    }
+
+    @keyframes subtleTremor {
+      0% { transform: translate(0px, 0px); }
+      100% { transform: translate(0.7px, -0.6px); }
+    }
+
+    @keyframes etherealDrift {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* Discreet Cinema / Theatre Control Bar */
+    .stage-controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      padding: 18px 28px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: linear-gradient(to top, rgba(4, 5, 8, 0.88) 0%, rgba(4, 5, 8, 0) 100%);
+      opacity: 0.35;
+      transition: opacity 0.45s ease;
+    }
+
+    .stage-controls:hover,
+    .stage-controls.awake {
+      opacity: 1;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ctrl-btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 7px 13px;
+      background: rgba(10, 12, 18, 0.65);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.25s ease;
+    }
+
+    .ctrl-btn:hover {
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .ctrl-btn.active {
+      color: var(--gold);
+      border-color: rgba(228, 196, 124, 0.55);
+    }
+
+    /* Timeline Stanza Dots */
+    .timeline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+      min-width: 180px;
+    }
+
+    .cue-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(237, 234, 226, 0.2);
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.35s ease;
+    }
+
+    .cue-dot:hover {
+      background: rgba(237, 234, 226, 0.65);
+      transform: scale(1.3);
+    }
+
+    .cue-dot.passed {
+      background: rgba(237, 234, 226, 0.45);
+    }
+
+    .cue-dot.current {
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+      transform: scale(1.45);
+    }
+
+    /* End Curtain Prompt */
+    .encore-bar {
+      margin-top: 34px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.5s ease;
+      display: flex;
+      gap: 14px;
+    }
+
+    .encore-bar.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 720px) {
+      .stage-controls {
+        padding: 14px 16px 16px;
+        opacity: 0.92;
+      }
+      .timeline {
+        order: -1;
+        width: 100%;
+        margin-bottom: 4px;
+      }
+      .performance-layer {
+        padding: 40px 6vw 120px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Generative Atmospheric Stage -->
+  <canvas id="stage"></canvas>
+  <div class="vignette" id="vignette"></div>
+
+  <!-- Opening Theatre Curtain -->
+  <div class="curtain" id="curtain">
+    <div class="curtain-eyebrow">Live Multisensory Performance &middot; 1782</div>
+    <h1>Der Erlkönig</h1>
+    <div class="curtain-author">Johann Wolfgang von Goethe</div>
+
+    <div class="curtain-options" role="group" aria-label="Performance language">
+      <button class="lang-pill active" id="optDe">Original German + EN Whisper</button>
+      <button class="lang-pill" id="optDePure">Original German Only</button>
+      <button class="lang-pill" id="optEn">English Performance</button>
+    </div>
+
+    <button class="enter-btn" id="btnEnter">Begin Performance</button>
+
+    <div class="curtain-note">
+      Best experienced with sound on. Spoken narration (Web Speech API) and generative soundscape adapt dynamically to each voice in the night. Move your cursor gently to stir the mist.
+    </div>
+  </div>
+
+  <!-- Center Stage Kinetic Performance -->
+  <main class="performance-layer" id="perfLayer" aria-live="polite">
+    <div class="persona-aura" id="personaAura"></div>
+    <div class="verse-stage" id="verseStage"></div>
+    <div class="subtitle-whisper" id="subtitleWhisper"></div>
+    <div class="encore-bar" id="encoreBar">
+      <button class="ctrl-btn active" id="btnReplay">Perform Again</button>
+    </div>
+  </main>
+
+  <!-- Minimal Theatre Control Bar -->
+  <footer class="stage-controls" id="stageControls">
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="btnPlayPause">Pause</button>
+      <button class="ctrl-btn" id="btnPrev" title="Previous moment">&larr;</button>
+      <button class="ctrl-btn" id="btnNext" title="Next moment">&rarr;</button>
+    </div>
+
+    <div class="timeline" id="timeline" aria-label="Performance cues"></div>
+
+    <div class="ctrl-group">
+      <button class="ctrl-btn active" id="btnTtsToggle">Voice: On</button>
+      <button class="ctrl-btn active" id="btnSoundToggle">Score: On</button>
+      <button class="ctrl-btn" id="btnLangCycle">DE + EN</button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         1. DRAMATIC SCRIPT — 18 PERFORMATIVE CUES ACROSS 4 PERSONAS
+         ===================================================================== */
+      const CUES = [
+        // Stanza 1
+        {
+          id: 0,
+          persona: 'narrator',
+          labelDe: 'Die Nacht',
+          labelEn: 'The Night',
+          de: [
+            'Wer reitet so spät durch Nacht und Wind?',
+            'Es ist der Vater mit seinem Kind;'
+          ],
+          en: [
+            'Who rides so late through night and wind?',
+            'It is the father with his child;'
+          ],
+          speed: 0.45,
+          tension: 0.22,
+          tempo: 92,
+          pauseAfter: 900
+        },
+        {
+          id: 1,
+          persona: 'narrator',
+          labelDe: 'Der Vater & Das Kind',
+          labelEn: 'Father & Child',
+          de: [
+            'Er hat den Knaben wohl in dem Arm,',
+            'Er fasst ihn sicher, er hält ihn warm.'
+          ],
+          en: [
+            'He holds the boy safe within his arm,',
+            'He clasps him securely, he keeps him warm.'
+          ],
+          speed: 0.48,
+          tension: 0.25,
+          tempo: 95,
+          pauseAfter: 1100
+        },
+        // Stanza 2
+        {
+          id: 2,
+          persona: 'father',
+          labelDe: 'Der Vater',
+          labelEn: 'The Father',
+          de: ['Mein Sohn, was birgst du so bang dein Gesicht?'],
+          en: ['My son, why do you hide your face in such fear?'],
+          speed: 0.50,
+          tension: 0.30,
+          tempo: 98,
+          pauseAfter: 700
+        },
+        {
+          id: 3,
+          persona: 'child',
+          labelDe: 'Das Kind',
+          labelEn: 'The Child',
+          de: [
+            'Siehst, Vater, du den Erlkönig nicht?',
+            'Den Erlenkönig mit Kron’ und Schweif?'
+          ],
+          en: [
+            'Father, do you not see the Erlking there?',
+            'The Erlking with his crown and train?'
+          ],
+          speed: 0.58,
+          tension: 0.48,
+          tempo: 104,
+          pauseAfter: 700
+        },
+        {
+          id: 4,
+          persona: 'father',
+          labelDe: 'Der Vater',
+          labelEn: 'The Father',
+          de: ['Mein Sohn, es ist ein Nebelstreif.'],
+          en: ['My son, it is only a wisp of mist.'],
+          speed: 0.46,
+          tension: 0.32,
+          tempo: 100,
+          pauseAfter: 1100
+        },
+        // Stanza 3
+        {
+          id: 5,
+          persona: 'erlkoenig',
+          labelDe: 'Der Erlkönig',
+          labelEn: 'The Erlking',
+          de: [
+            '„Du liebes Kind, komm, geh mit mir!',
+            'Gar schöne Spiele spiel’ ich mit dir;'
+          ],
+          en: [
+            '“Dear child, come, go along with me!',
+            'Such lovely games I will play with thee;'
+          ],
+          speed: 0.22,
+          tension: 0.38,
+          tempo: 96,
+          pauseAfter: 650
+        },
+        {
+          id: 6,
+          persona: 'erlkoenig',
+          labelDe: 'Der Erlkönig',
+          labelEn: 'The Erlking',
+          de: [
+            'Manch’ bunte Blumen sind an dem Strand,',
+            'Meine Mutter hat manch gülden Gewand.“'
+          ],
+          en: [
+            'Many bright flowers bloom along the shore,',
+            'My mother has robes of gold in store.”'
+          ],
+          speed: 0.20,
+          tension: 0.42,
+          tempo: 96,
+          pauseAfter: 1100
+        },
+        // Stanza 4
+        {
+          id: 7,
+          persona: 'child',
+          labelDe: 'Das Kind',
+          labelEn: 'The Child',
+          de: [
+            'Mein Vater, mein Vater, und hörest du nicht,',
+            'Was Erlenkönig mir leise verspricht?'
+          ],
+          en: [
+            'My father, my father, and do you not hear',
+            'What the Erlking softly promises me?'
+          ],
+          speed: 0.72,
+          tension: 0.65,
+          tempo: 114,
+          pauseAfter: 650
+        },
+        {
+          id: 8,
+          persona: 'father',
+          labelDe: 'Der Vater',
+          labelEn: 'The Father',
+          de: [
+            'Sei ruhig, bleibe ruhig, mein Kind;',
+            'In dürren Blättern säuselt der Wind.'
+          ],
+          en: [
+            'Be calm, stay calm, my child;',
+            'Through dry leaves rustles the wind.'
+          ],
+          speed: 0.56,
+          tension: 0.48,
+          tempo: 108,
+          pauseAfter: 1100
+        },
+        // Stanza 5
+        {
+          id: 9,
+          persona: 'erlkoenig',
+          labelDe: 'Der Erlkönig',
+          labelEn: 'The Erlking',
+          de: [
+            '„Willst, feiner Knabe, du mit mir gehn?',
+            'Meine Töchter sollen dich warten schön;'
+          ],
+          en: [
+            '“Sweet boy, will you come away with me?',
+            'My daughters shall wait upon you tenderly;'
+          ],
+          speed: 0.26,
+          tension: 0.56,
+          tempo: 106,
+          pauseAfter: 600
+        },
+        {
+          id: 10,
+          persona: 'erlkoenig',
+          labelDe: 'Der Erlkönig',
+          labelEn: 'The Erlking',
+          de: [
+            'Meine Töchter führen den nächtlichen Reihn,',
+            'Und wiegen und tanzen und singen dich ein.“'
+          ],
+          en: [
+            'My daughters lead the nightly round,',
+            'And rock and dance and sing you to sleep.”'
+          ],
+          speed: 0.24,
+          tension: 0.62,
+          tempo: 108,
+          pauseAfter: 1050
+        },
+        // Stanza 6
+        {
+          id: 11,
+          persona: 'child',
+          labelDe: 'Das Kind',
+          labelEn: 'The Child',
+          de: [
+            'Mein Vater, mein Vater, und siehst du nicht dort',
+            'Erlkönigs Töchter am düstern Ort?'
+          ],
+          en: [
+            'My father, my father, and do you not see',
+            'The Erlking’s daughters in that dim place?'
+          ],
+          speed: 0.85,
+          tension: 0.78,
+          tempo: 122,
+          pauseAfter: 600
+        },
+        {
+          id: 12,
+          persona: 'father',
+          labelDe: 'Der Vater',
+          labelEn: 'The Father',
+          de: [
+            'Mein Sohn, mein Sohn, ich seh’ es genau:',
+            'Es scheinen die alten Weiden so grau.'
+          ],
+          en: [
+            'My son, my son, I see it clear:',
+            'It is only the ancient willows gleaming gray.'
+          ],
+          speed: 0.74,
+          tension: 0.68,
+          tempo: 118,
+          pauseAfter: 1000
+        },
+        // Stanza 7
+        {
+          id: 13,
+          persona: 'erlkoenig-dark',
+          labelDe: 'Der Erlkönig',
+          labelEn: 'The Erlking',
+          de: [
+            '„Ich liebe dich, mich reizt deine schöne Gestalt;',
+            'Und bist du nicht willig, so brauch’ ich Gewalt.“'
+          ],
+          en: [
+            '“I love you, your fair form entices me;',
+            'And if you are not willing, I shall use force.”'
+          ],
+          speed: 0.92,
+          tension: 0.92,
+          tempo: 128,
+          pauseAfter: 550
+        },
+        {
+          id: 14,
+          persona: 'child',
+          labelDe: 'Das Kind',
+          labelEn: 'The Child',
+          de: [
+            'Mein Vater, mein Vater, jetzt fasst er mich an!',
+            'Erlkönig hat mir ein Leids getan!'
+          ],
+          en: [
+            'My father, my father, now he seizes me!',
+            'The Erlking has done me harm!'
+          ],
+          speed: 1.0,
+          tension: 1.0,
+          tempo: 138,
+          pauseAfter: 900
+        },
+        // Stanza 8
+        {
+          id: 15,
+          persona: 'narrator',
+          labelDe: 'Die Flucht',
+          labelEn: 'The Flight',
+          de: [
+            'Dem Vater grauset’s, er reitet geschwind,',
+            'Er hält in Armen das ächzende Kind,'
+          ],
+          en: [
+            'The father shudders, he rides like the wind,',
+            'He clasps in his arms the groaning child,'
+          ],
+          speed: 1.15,
+          tension: 0.96,
+          tempo: 144,
+          pauseAfter: 550
+        },
+        {
+          id: 16,
+          persona: 'narrator',
+          labelDe: 'Der Hof',
+          labelEn: 'The Courtyard',
+          de: ['Erreicht den Hof mit Mühe und Not;'],
+          en: ['Reaches the courtyard in toil and dread;'],
+          speed: 0.35,
+          tension: 0.55,
+          tempo: 88,
+          pauseAfter: 2100,
+          haltGallop: true
+        },
+        {
+          id: 17,
+          persona: 'finale',
+          labelDe: 'Stille',
+          labelEn: 'Stillness',
+          de: ['In seinen Armen das Kind war tot.'],
+          en: ['In his arms, the child was dead.'],
+          speed: 0.0,
+          tension: 0.0,
+          tempo: 0,
+          pauseAfter: 0,
+          isFinale: true
+        }
+      ];
+
+      /* =====================================================================
+         2. PERFORMANCE STATE
+         ===================================================================== */
+      let langMode = 'de-en'; // 'de-en' | 'de' | 'en'
+      let ttsEnabled = true;
+      let scoreEnabled = true;
+      let isPlaying = false;
+      let isStarted = false;
+      let currentCueIdx = -1;
+      let cueTimeout = null;
+      let wordInterval = null;
+      let activeUtteranceId = 0;
+
+      // Smoothly interpolated visual atmosphere state
+      const visual = {
+        speed: 0.35,
+        targetSpeed: 0.35,
+        tension: 0.15,
+        targetTension: 0.15,
+        erlGlow: 0,
+        targetErlGlow: 0,
+        violenceGlow: 0,
+        targetViolenceGlow: 0,
+        childShock: 0,
+        targetChildShock: 0,
+        fatherWarmth: 0,
+        targetFatherWarmth: 0,
+        finaleFade: 0,
+        targetFinaleFade: 0,
+        pointerX: 0.5,
+        pointerY: 0.5,
+        smoothX: 0.5,
+        smoothY: 0.5
+      };
+
+      /* =====================================================================
+         3. GENERATIVE WEB AUDIO SCORE (SCHUBERT-INSPIRED TRIPLET GALLOP + WIND)
+         ===================================================================== */
+      let audioCtx = null;
+      let masterGain = null;
+      let windGain = null;
+      let windFilter = null;
+      let droneOscA = null;
+      let droneOscB = null;
+      let droneGain = null;
+      let erlPadGain = null;
+      let erlPadOscs = [];
+      let gallopTimer = null;
+      let gallopBeat = 0;
+      let currentTempo = 92;
+      let gallopActive = false;
+
+      function initAudioEngine() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = scoreEnabled ? 0.65 : 0.0;
+        masterGain.connect(audioCtx.destination);
+
+        // 1. Procedural Wind (filtered pink-ish noise)
+        const bufferSize = audioCtx.sampleRate * 3;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          output[i] = (b0 + b1 + b2 + white * 0.015) * 1.6;
+        }
+        const windSrc = audioCtx.createBufferSource();
+        windSrc.buffer = noiseBuffer;
+        windSrc.loop = true;
+
+        windFilter = audioCtx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 340;
+        windFilter.Q.value = 2.4;
+
+        windGain = audioCtx.createGain();
+        windGain.gain.value = 0.14;
+
+        windSrc.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(masterGain);
+        windSrc.start();
+
+        // 2. Dark D-Minor Night Drone (D2 + A2)
+        droneGain = audioCtx.createGain();
+        droneGain.gain.value = 0.11;
+
+        const droneFilter = audioCtx.createBiquadFilter();
+        droneFilter.type = 'lowpass';
+        droneFilter.frequency.value = 220;
+
+        droneOscA = audioCtx.createOscillator();
+        droneOscA.type = 'sawtooth';
+        droneOscA.frequency.value = 73.42; // D2
+
+        droneOscB = audioCtx.createOscillator();
+        droneOscB.type = 'sine';
+        droneOscB.frequency.value = 110.0; // A2
+
+        droneOscA.connect(droneFilter);
+        droneOscB.connect(droneFilter);
+        droneFilter.connect(droneGain);
+        droneGain.connect(masterGain);
+
+        droneOscA.start();
+        droneOscB.start();
+
+        // 3. Erlkönig Ethereal Shimmer Pad (F# major / eerie glass overtones)
+        erlPadGain = audioCtx.createGain();
+        erlPadGain.gain.value = 0.0;
+
+        const erlFreqs = [369.99, 466.16, 554.37, 739.99]; // F#4, A#4, C#5, F#5
+        erlFreqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = f;
+          const g = audioCtx.createGain();
+          g.gain.value = 0.045 / (idx * 0.4 + 1);
+          osc.connect(g);
+          g.connect(erlPadGain);
+          osc.start();
+          erlPadOscs.push(osc);
+        });
+        erlPadGain.connect(masterGain);
+      }
+
+      // Soft nocturnal triplet gallop pulse
+      function triggerGallopPulse(accent) {
+        if (!audioCtx || !scoreEnabled || !isPlaying || !gallopActive) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        const isStrong = accent === 0;
+        const baseFreq = isStrong ? 96 : (accent === 1 ? 74 : 82);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.11);
+
+        // Duck gallop subtly during Erlkönig's hypnotic whisper
+        const erlDuck = 1 - visual.erlGlow * 0.62;
+        const amp = (isStrong ? 0.16 : 0.075) * (0.65 + visual.tension * 0.55) * erlDuck;
+
+        gain.gain.setValueAtTime(0.0005, now);
+        gain.gain.linearRampToValueAtTime(amp, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.13);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      function scheduleGallopLoop() {
+        if (gallopTimer) clearTimeout(gallopTimer);
+        if (!isPlaying || !gallopActive || currentTempo <= 0) return;
+
+        triggerGallopPulse(gallopBeat % 3);
+        gallopBeat = (gallopBeat + 1) % 3;
+
+        // Triplet subdivision
+        const stepMs = (60000 / currentTempo) / 3;
+        gallopTimer = setTimeout(scheduleGallopLoop, stepMs);
+      }
+
+      function triggerFinalToll() {
+        if (!audioCtx || !scoreEnabled) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(73.42, now); // Low D2
+        osc.frequency.exponentialRampToValueAtTime(71.5, now + 4.0);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0004, now + 4.5);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 4.6);
+      }
+
+      function updateAudioAtmosphere() {
+        if (!audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+
+        masterGain.gain.setTargetAtTime(scoreEnabled && isPlaying ? 0.68 : 0.0, now, 0.25);
+
+        if (windFilter && windGain) {
+          const targetFreq = 260 + visual.speed * 520 + (visual.smoothX - 0.5) * 140;
+          const targetWind = visual.finaleFade > 0.5 ? 0.01 : (0.09 + visual.tension * 0.16);
+          windFilter.frequency.setTargetAtTime(Math.max(120, targetFreq), now, 0.25);
+          windGain.gain.setTargetAtTime(targetWind, now, 0.35);
+        }
+
+        if (droneGain) {
+          const targetDrone = visual.finaleFade > 0.5 ? 0.0 : (0.09 + visual.tension * 0.12);
+          droneGain.gain.setTargetAtTime(targetDrone, now, 0.4);
+        }
+
+        if (erlPadGain) {
+          const targetErl = visual.erlGlow * 0.42;
+          erlPadGain.gain.setTargetAtTime(targetErl, now, 0.45);
+        }
+      }
+
+      /* =====================================================================
+         4. MULTI-PERSONA WEB SPEECH API (TTS) NARRATION ENGINE
+         ===================================================================== */
+      let availableVoices = [];
+
+      function loadVoices() {
+        if (!('speechSynthesis' in window)) return;
+        availableVoices = window.speechSynthesis.getVoices() || [];
+      }
+
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      function pickVoiceForPersona(langPrefix, persona) {
+        if (!availableVoices.length) loadVoices();
+        const matching = availableVoices.filter((v) =>
+          v.lang && v.lang.toLowerCase().startsWith(langPrefix)
+        );
+        if (!matching.length) return null;
+
+        // Prefer natural/enhanced voices if available
+        const ranked = [...matching].sort((a, b) => {
+          const score = (v) => {
+            let s = 0;
+            if (/google|natural|neural|anna|markus|helena|petra|yannick|samantha|daniel|karen/i.test(v.name)) s += 3;
+            if (v.localService) s += 1;
+            return s;
+          };
+          return score(b) - score(a);
+        });
+
+        // Spread personas across available voices when multiple voices exist
+        if (ranked.length >= 3) {
+          if (persona === 'father') return ranked[1];
+          if (persona === 'erlkoenig' || persona === 'erlkoenig-dark') return ranked[2];
+          if (persona === 'child') return ranked[ranked.length > 3 ? 3 : 0];
+        } else if (ranked.length === 2) {
+          if (persona === 'erlkoenig' || persona === 'child') return ranked[1];
+        }
+        return ranked[0];
+      }
+
+      function getPersonaSpeechParams(persona, tension) {
+        switch (persona) {
+          case 'father':
+            return { pitch: 0.78, rate: 0.88 };
+          case 'child':
+            return { pitch: 1.32, rate: 0.98 + tension * 0.14 };
+          case 'erlkoenig':
+            return { pitch: 1.12, rate: 0.82 };
+          case 'erlkoenig-dark':
+            return { pitch: 0.84, rate: 0.94 };
+          case 'finale':
+            return { pitch: 0.84, rate: 0.76 };
+          default: // narrator
+            return { pitch: 0.92, rate: 0.90 + tension * 0.10 };
+        }
+      }
+
+      function cancelSpeech() {
+        activeUtteranceId++;
+        if (cueTimeout) {
+          clearTimeout(cueTimeout);
+          cueTimeout = null;
+        }
+        if (wordInterval) {
+          clearInterval(wordInterval);
+          wordInterval = null;
+        }
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      }
+
+      function speakCue(cue, onComplete) {
+        const myId = ++activeUtteranceId;
+        const lines = langMode === 'en' ? cue.en : cue.de;
+        const spokenText = lines.join(' ');
+        const langCode = langMode === 'en' ? 'en-US' : 'de-DE';
+        const langPrefix = langMode === 'en' ? 'en' : 'de';
+
+        // Word illumination helper
+        const wordEls = Array.from(document.querySelectorAll('.spoken-word'));
+        let currentWordIdx = 0;
+
+        function lightUpWord(idx) {
+          wordEls.forEach((el, i) => {
+            el.classList.toggle('lit', i <= idx);
+          });
+        }
+
+        // Estimate duration for silent fallback / watchdog
+        const wordCount = Math.max(4, spokenText.split(/\s+/).length);
+        const estimatedMs = Math.max(3200, wordCount * (cue.isFinale ? 700 : 480));
+
+        // Silent / TTS-off performance mode
+        if (!ttsEnabled || !('speechSynthesis' in window)) {
+          const stepMs = estimatedMs / Math.max(1, wordEls.length);
+          lightUpWord(0);
+          wordInterval = setInterval(() => {
+            if (myId !== activeUtteranceId || !isPlaying) return;
+            currentWordIdx++;
+            if (currentWordIdx < wordEls.length) {
+              lightUpWord(currentWordIdx);
+            } else {
+              clearInterval(wordInterval);
+            }
+          }, stepMs);
+
+          cueTimeout = setTimeout(() => {
+            if (myId === activeUtteranceId && isPlaying) onComplete();
+          }, estimatedMs + cue.pauseAfter);
+          return;
+        }
+
+        // Live Web Speech API Narration
+        const utter = new SpeechSynthesisUtterance(spokenText);
+        utter.lang = langCode;
+        const voice = pickVoiceForPersona(langPrefix, cue.persona);
+        if (voice) utter.voice = voice;
+
+        const params = getPersonaSpeechParams(cue.persona, cue.tension);
+        utter.pitch = params.pitch;
+        utter.rate = params.rate;
+        utter.volume = 1.0;
+
+        let boundaryTriggered = false;
+        let finished = false;
+
+        function finishOnce() {
+          if (finished || myId !== activeUtteranceId) return;
+          finished = true;
+          if (wordInterval) {
+            clearInterval(wordInterval);
+            wordInterval = null;
+          }
+          lightUpWord(wordEls.length - 1);
+          if (!isPlaying) return;
+          cueTimeout = setTimeout(() => {
+            if (myId === activeUtteranceId && isPlaying) onComplete();
+          }, cue.pauseAfter);
+        }
+
+        // Sync kinetic word illumination to speech boundary events
+        utter.onboundary = (e) => {
+          if (myId !== activeUtteranceId) return;
+          boundaryTriggered = true;
+          const charIndex = e.charIndex || 0;
+          const spokenSoFar = spokenText.slice(0, charIndex).trim();
+          const idx = spokenSoFar ? spokenSoFar.split(/\s+/).length : 0;
+          lightUpWord(Math.min(idx, wordEls.length - 1));
+        };
+
+        // Fallback progressive word glow if browser doesn't fire onboundary
+        const fallbackStep = (estimatedMs * 0.82) / Math.max(1, wordEls.length);
+        wordInterval = setInterval(() => {
+          if (myId !== activeUtteranceId || !isPlaying || boundaryTriggered) return;
+          currentWordIdx++;
+          lightUpWord(Math.min(currentWordIdx, wordEls.length - 1));
+        }, fallbackStep);
+
+        utter.onend = finishOnce;
+        utter.onerror = finishOnce;
+
+        // Safety watchdog in case speechSynthesis stalls silently
+        cueTimeout = setTimeout(finishOnce, estimatedMs + 6500);
+
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      }
+
+      /* =====================================================================
+         5. STAGE PRESENTATION & CUE CONTROLLER
+         ===================================================================== */
+      const verseStage = document.getElementById('verseStage');
+      const personaAura = document.getElementById('personaAura');
+      const subtitleWhisper = document.getElementById('subtitleWhisper');
+      const encoreBar = document.getElementById('encoreBar');
+      const timelineEl = document.getElementById('timeline');
+
+      // Build timeline dots
+      CUES.forEach((cue, i) => {
+        const dot = document.createElement('button');
+        dot.className = 'cue-dot';
+        dot.title = `${i + 1}. ${cue.labelDe}`;
+        dot.setAttribute('aria-label', `Jump to moment ${i + 1}`);
+        dot.addEventListener('click', () => {
+          if (!isStarted) startPerformance();
+          isPlaying = true;
+          updatePlayButton();
+          playCue(i);
+        });
+        timelineEl.appendChild(dot);
+      });
+
+      function updateTimelineDots() {
+        const dots = timelineEl.querySelectorAll('.cue-dot');
+        dots.forEach((dot, i) => {
+          dot.classList.toggle('passed', i < currentCueIdx);
+          dot.classList.toggle('current', i === currentCueIdx);
+        });
+      }
+
+      function renderCueTypography(cue) {
+        const primaryLines = langMode === 'en' ? cue.en : cue.de;
+        const showSubtitle = langMode === 'de-en';
+
+        // Apply persona styling
+        verseStage.className = `verse-stage voice-${cue.persona}`;
+        verseStage.innerHTML = '';
+
+        // Persona aura label
+        personaAura.textContent = langMode === 'en' ? cue.labelEn : cue.labelDe;
+        personaAura.style.color =
+          cue.persona === 'erlkoenig' ? 'var(--gold)' :
+          cue.persona === 'erlkoenig-dark' ? 'var(--violence)' :
+          cue.persona === 'child' ? 'var(--child)' :
+          cue.persona === 'father' ? 'var(--father)' : 'var(--muted)';
+        personaAura.classList.add('visible');
+
+        primaryLines.forEach((line, lineIdx) => {
+          const lineEl = document.createElement('div');
+          lineEl.className = 'verse-line';
+
+          const words = line.split(' ');
+          words.forEach((w, wIdx) => {
+            const span = document.createElement('span');
+            span.className = 'spoken-word';
+            span.textContent = w;
+            lineEl.appendChild(span);
+            if (wIdx < words.length - 1) {
+              lineEl.appendChild(document.createTextNode(' '));
+            }
+          });
+
+          verseStage.appendChild(lineEl);
+          setTimeout(() => {
+            lineEl.classList.add('in');
+          }, 90 + lineIdx * 240);
+        });
+
+        if (showSubtitle) {
+          subtitleWhisper.innerHTML = cue.en.join('<br />');
+          subtitleWhisper.classList.add('visible');
+        } else {
+          subtitleWhisper.textContent = '';
+          subtitleWhisper.classList.remove('visible');
+        }
+      }
+
+      function applyCueAtmosphere(cue) {
+        visual.targetSpeed = cue.speed;
+        visual.targetTension = cue.tension;
+        visual.targetErlGlow = cue.persona === 'erlkoenig' ? 1.0 : 0.0;
+        visual.targetViolenceGlow = cue.persona === 'erlkoenig-dark' ? 1.0 : 0.0;
+        visual.targetChildShock = cue.persona === 'child' ? (0.55 + cue.tension * 0.45) : 0.0;
+        visual.targetFatherWarmth = cue.persona === 'father' ? 1.0 : 0.0;
+        visual.targetFinaleFade = cue.isFinale ? 1.0 : 0.0;
+
+        currentTempo = cue.tempo;
+
+        if (cue.haltGallop || cue.isFinale) {
+          gallopActive = false;
+          if (gallopTimer) clearTimeout(gallopTimer);
+          if (cue.isFinale) triggerFinalToll();
+        } else if (!gallopActive && isPlaying) {
+          gallopActive = true;
+          scheduleGallopLoop();
+        }
+      }
+
+      function playCue(index) {
+        cancelSpeech();
+        if (index < 0) index = 0;
+        if (index >= CUES.length) {
+          encoreBar.classList.add('visible');
+          return;
+        }
+
+        encoreBar.classList.remove('visible');
+        currentCueIdx = index;
+        const cue = CUES[index];
+
+        updateTimelineDots();
+        applyCueAtmosphere(cue);
+        renderCueTypography(cue);
+
+        speakCue(cue, () => {
+          if (cue.isFinale) {
+            encoreBar.classList.add('visible');
+          } else {
+            playCue(index + 1);
+          }
+        });
+      }
+
+      /* =====================================================================
+         6. GENERATIVE ABSTRACT MULTISENSORY CANVAS
+         ===================================================================== */
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Abstract environment layers (NO literal cartoons — pure light, wind, mist, and rhythm)
+      const trees = [];
+      const windStreaks = [];
+      const wisps = [];
+      const mistClouds = [];
+
+      function initSceneEntities() {
+        trees.length = 0;
+        for (let i = 0; i < 38; i++) {
+          const depth = 0.25 + Math.random() * 0.85;
+          trees.push({
+            x: Math.random() * W,
+            width: (8 + Math.random() * 34) * depth,
+            depth,
+            lean: (Math.random() - 0.5) * 45,
+            alpha: 0.14 + depth * 0.42
+          });
+        }
+
+        windStreaks.length = 0;
+        for (let i = 0; i < 85; i++) {
+          windStreaks.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            len: 40 + Math.random() * 140,
+            vy: (Math.random() - 0.5) * 18,
+            speedMul: 0.6 + Math.random() * 1.1,
+            alpha: 0.06 + Math.random() * 0.22
+          });
+        }
+
+        wisps.length = 0;
+        for (let i = 0; i < 60; i++) {
+          wisps.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: 1.5 + Math.random() * 4.5,
+            phase: Math.random() * Math.PI * 2,
+            orbit: 20 + Math.random() * 65,
+            speed: 0.4 + Math.random() * 1.0
+          });
+        }
+
+        mistClouds.length = 0;
+        for (let i = 0; i < 14; i++) {
+          mistClouds.push({
+            x: Math.random() * W,
+            y: H * (0.25 + Math.random() * 0.65),
+            rx: 180 + Math.random() * 340,
+            ry: 55 + Math.random() * 110,
+            speed: 14 + Math.random() * 28,
+            alpha: 0.03 + Math.random() * 0.055
+          });
+        }
+      }
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!trees.length) initSceneEntities();
+      }
+
+      let t = 0;
+      let lastTs = performance.now();
+
+      function lerp(a, b, k) {
+        return a + (b - a) * k;
+      }
+
+      function render(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        t += dt;
+
+        // Smooth interpolation of emotional/sensory state
+        const ease = Math.min(1, dt * 1.8);
+        visual.speed = lerp(visual.speed, visual.targetSpeed, ease);
+        visual.tension = lerp(visual.tension, visual.targetTension, ease);
+        visual.erlGlow = lerp(visual.erlGlow, visual.targetErlGlow, ease * 0.85);
+        visual.violenceGlow = lerp(visual.violenceGlow, visual.targetViolenceGlow, ease * 1.4);
+        visual.childShock = lerp(visual.childShock, visual.targetChildShock, ease * 1.5);
+        visual.fatherWarmth = lerp(visual.fatherWarmth, visual.targetFatherWarmth, ease);
+        visual.finaleFade = lerp(visual.finaleFade, visual.targetFinaleFade, dt * 0.7);
+        visual.smoothX = lerp(visual.smoothX, visual.pointerX, dt * 3.0);
+        visual.smoothY = lerp(visual.smoothY, visual.pointerY, dt * 3.0);
+
+        updateAudioAtmosphere();
+
+        // Subtle camera tremor during child's terror or violent climax
+        const shakeAmp = (visual.childShock * 2.2 + visual.violenceGlow * 4.5) * (1 - visual.finaleFade);
+        const sx = shakeAmp > 0.1 ? (Math.random() - 0.5) * shakeAmp : 0;
+        const sy = shakeAmp > 0.1 ? (Math.random() - 0.5) * shakeAmp : 0;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        // 1. Nocturnal Sky Palette shifting with persona
+        const rTop = Math.round(6 + visual.violenceGlow * 28 + visual.fatherWarmth * 8);
+        const gTop = Math.round(9 + visual.erlGlow * 18 + visual.fatherWarmth * 4);
+        const bTop = Math.round(16 + visual.childShock * 18 - visual.finaleFade * 6);
+
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, `rgb(${rTop}, ${gTop}, ${bTop})`);
+        sky.addColorStop(0.62, `rgb(${Math.round(10 + visual.erlGlow * 16 + visual.violenceGlow * 18)}, ${Math.round(14 + visual.erlGlow * 24)}, ${Math.round(24 + visual.childShock * 20 - visual.finaleFade * 10)})`);
+        sky.addColorStop(1, '#030406');
+        ctx.fillStyle = sky;
+        ctx.fillRect(-10, -10, W + 20, H + 20);
+
+        // 2. Interactive Moonlight / Emotional Aura Halo
+        const moonX = W * (0.28 + visual.smoothX * 0.44);
+        const moonY = H * (0.24 + visual.smoothY * 0.26);
+        const haloR = Math.max(W, H) * (0.48 + visual.erlGlow * 0.18);
+
+        const halo = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, haloR);
+        if (visual.violenceGlow > 0.2) {
+          halo.addColorStop(0, `rgba(232, 92, 74, ${0.26 * visual.violenceGlow})`);
+          halo.addColorStop(0.5, `rgba(120, 32, 42, ${0.14 * visual.violenceGlow})`);
+        } else if (visual.erlGlow > 0.15) {
+          halo.addColorStop(0, `rgba(228, 196, 124, ${0.26 * visual.erlGlow})`);
+          halo.addColorStop(0.45, `rgba(74, 140, 128, ${0.14 * visual.erlGlow})`);
+        } else if (visual.fatherWarmth > 0.15) {
+          halo.addColorStop(0, `rgba(218, 174, 126, ${0.16 * visual.fatherWarmth})`);
+          halo.addColorStop(0.5, `rgba(110, 82, 58, ${0.08 * visual.fatherWarmth})`);
+        } else {
+          const moonAlpha = Math.max(0.04, 0.15 * (1 - visual.finaleFade * 0.7));
+          halo.addColorStop(0, `rgba(182, 208, 238, ${moonAlpha})`);
+          halo.addColorStop(0.45, `rgba(72, 96, 126, ${moonAlpha * 0.45})`);
+        }
+        halo.addColorStop(1, 'rgba(5, 6, 9, 0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, W, H);
+
+        // 3. Erlkönig Ethereal Aurora Tendrils (bloom only when Erlkönig lures)
+        if (visual.erlGlow > 0.02) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          for (let ribbon = 0; ribbon < 3; ribbon++) {
+            ctx.beginPath();
+            const baseY = H * (0.32 + ribbon * 0.16);
+            for (let x = 0; x <= W; x += 28) {
+              const wave =
+                Math.sin(x * 0.0045 + t * (0.8 + ribbon * 0.25) + ribbon * 2) * 58 +
+                Math.cos(x * 0.009 - t * 0.6) * 24;
+              const y = baseY + wave;
+              if (x === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = ribbon === 1
+              ? `rgba(122, 196, 178, ${0.16 * visual.erlGlow})`
+              : `rgba(228, 196, 124, ${0.22 * visual.erlGlow})`;
+            ctx.lineWidth = 28 + ribbon * 14;
+            ctx.filter = 'blur(18px)';
+            ctx.stroke();
+          }
+          ctx.filter = 'none';
+          ctx.restore();
+        }
+
+        // 4. Rushing Abstract Nocturnal Forest Silhouettes (Parallax Shadows)
+        const baseForestVel = visual.speed * 780 * (1 - visual.finaleFade);
+        for (let i = 0; i < trees.length; i++) {
+          const tr = trees[i];
+          tr.x -= baseForestVel * tr.depth * dt;
+          if (tr.x < -80) {
+            tr.x = W + 60 + Math.random() * 140;
+          }
+          ctx.fillStyle = `rgba(3, 4, 7, ${tr.alpha * (1 - visual.erlGlow * 0.35)})`;
+          ctx.beginPath();
+          ctx.moveTo(tr.x, H + 10);
+          ctx.lineTo(tr.x + tr.lean, -10);
+          ctx.lineTo(tr.x + tr.lean + tr.width * 0.65, -10);
+          ctx.lineTo(tr.x + tr.width, H + 10);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 5. Drifting Nebelstreif (Translucent Layered Mist)
+        for (let i = 0; i < mistClouds.length; i++) {
+          const m = mistClouds[i];
+          const windPush = (m.speed + visual.speed * 130) * (1 - visual.finaleFade * 0.9);
+          m.x -= windPush * dt;
+          if (m.x + m.rx < -40) m.x = W + m.rx + 40;
+
+          const mistGrad = ctx.createRadialGradient(m.x, m.y, 10, m.x, m.y, m.rx);
+          const mAlpha = m.alpha * (1 + visual.erlGlow * 0.7) * (1 - visual.finaleFade * 0.45);
+          const tint = visual.erlGlow > 0.3 ? '218, 206, 166' : '188, 204, 224';
+          mistGrad.addColorStop(0, `rgba(${tint}, ${mAlpha})`);
+          mistGrad.addColorStop(1, `rgba(${tint}, 0)`);
+
+          ctx.save();
+          ctx.scale(1, m.ry / m.rx);
+          ctx.fillStyle = mistGrad;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y * (m.rx / m.ry), m.rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 6. Driving Wind Streaks (Accelerating with Gallop & Panic)
+        if (visual.finaleFade < 0.95) {
+          ctx.lineCap = 'round';
+          const windAlphaMul = (1 - visual.finaleFade) * (0.4 + visual.tension * 0.85);
+          for (let i = 0; i < windStreaks.length; i++) {
+            const w = windStreaks[i];
+            const vx = (90 + visual.speed * 1100) * w.speedMul;
+            w.x -= vx * dt;
+            w.y += (w.vy + (visual.smoothY - 0.5) * 40) * dt;
+            if (w.x + w.len < 0) {
+              w.x = W + Math.random() * 120;
+              w.y = Math.random() * H;
+            }
+            if (w.y < 0) w.y = H;
+            if (w.y > H) w.y = 0;
+
+            const strokeCol = visual.violenceGlow > 0.3
+              ? `rgba(240, 128, 110, ${w.alpha * windAlphaMul})`
+              : visual.childShock > 0.3
+                ? `rgba(185, 220, 255, ${w.alpha * windAlphaMul})`
+                : `rgba(220, 226, 236, ${w.alpha * windAlphaMul * 0.75})`;
+
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 1 + visual.tension * 0.8;
+            ctx.beginPath();
+            ctx.moveTo(w.x, w.y);
+            ctx.lineTo(w.x + w.len * (0.4 + visual.speed * 0.85), w.y - visual.speed * 14);
+            ctx.stroke();
+          }
+        }
+
+        // 7. Luminescent Spectral Wisps (Erlkönig's golden allure / ghostly sparks)
+        const wispVis = Math.max(visual.erlGlow, visual.violenceGlow * 0.85);
+        if (wispVis > 0.03) {
+          for (let i = 0; i < wisps.length; i++) {
+            const p = wisps[i];
+            p.phase += dt * p.speed;
+            const px = p.x + Math.sin(p.phase) * p.orbit + (visual.smoothX - 0.5) * 40;
+            const py = p.y + Math.cos(p.phase * 0.8) * (p.orbit * 0.65);
+
+            const col = visual.violenceGlow > 0.35
+              ? `rgba(245, 118, 96, ${0.65 * wispVis})`
+              : `rgba(236, 206, 134, ${0.62 * wispVis})`;
+
+            const g = ctx.createRadialGradient(px, py, 0.5, px, py, p.r * 5);
+            g.addColorStop(0, col);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(px, py, p.r * 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 8. Final Stillness Ash Veil
+        if (visual.finaleFade > 0.01) {
+          ctx.fillStyle = `rgba(4, 5, 8, ${visual.finaleFade * 0.58})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        ctx.restore();
+        requestAnimationFrame(render);
+      }
+
+      /* =====================================================================
+         7. CONTROLS & USER INTERACTION
+         ===================================================================== */
+      const curtain = document.getElementById('curtain');
+      const btnEnter = document.getElementById('btnEnter');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnTtsToggle = document.getElementById('btnTtsToggle');
+      const btnSoundToggle = document.getElementById('btnSoundToggle');
+      const btnLangCycle = document.getElementById('btnLangCycle');
+      const btnReplay = document.getElementById('btnReplay');
+      const stageControls = document.getElementById('stageControls');
+
+      const optDe = document.getElementById('optDe');
+      const optDePure = document.getElementById('optDePure');
+      const optEn = document.getElementById('optEn');
+
+      function setLangMode(mode) {
+        langMode = mode;
+        optDe.classList.toggle('active', mode === 'de-en');
+        optDePure.classList.toggle('active', mode === 'de');
+        optEn.classList.toggle('active', mode === 'en');
+        btnLangCycle.textContent = mode === 'de-en' ? 'DE + EN' : (mode === 'de' ? 'DE Only' : 'EN Only');
+      }
+
+      optDe.addEventListener('click', () => setLangMode('de-en'));
+      optDePure.addEventListener('click', () => setLangMode('de'));
+      optEn.addEventListener('click', () => setLangMode('en'));
+
+      function updatePlayButton() {
+        btnPlayPause.textContent = isPlaying ? 'Pause' : 'Resume';
+        btnPlayPause.classList.toggle('active', !isPlaying);
+      }
+
+      function startPerformance() {
+        initAudioEngine();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        isStarted = true;
+        isPlaying = true;
+        curtain.classList.add('hidden');
+        updatePlayButton();
+        playCue(0);
+      }
+
+      btnEnter.addEventListener('click', startPerformance);
+
+      btnReplay.addEventListener('click', () => {
+        isPlaying = true;
+        updatePlayButton();
+        playCue(0);
+      });
+
+      btnPlayPause.addEventListener('click', () => {
+        if (!isStarted) {
+          startPerformance();
+          return;
+        }
+        isPlaying = !isPlaying;
+        updatePlayButton();
+        if (isPlaying) {
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+          playCue(Math.max(0, currentCueIdx));
+        } else {
+          cancelSpeech();
+          gallopActive = false;
+          if (gallopTimer) clearTimeout(gallopTimer);
+        }
+      });
+
+      btnPrev.addEventListener('click', () => {
+        if (!isStarted) return;
+        isPlaying = true;
+        updatePlayButton();
+        playCue(Math.max(0, currentCueIdx - 1));
+      });
+
+      btnNext.addEventListener('click', () => {
+        if (!isStarted) return;
+        isPlaying = true;
+        updatePlayButton();
+        playCue(Math.min(CUES.length - 1, currentCueIdx + 1));
+      });
+
+      btnTtsToggle.addEventListener('click', () => {
+        ttsEnabled = !ttsEnabled;
+        btnTtsToggle.classList.toggle('active', ttsEnabled);
+        btnTtsToggle.textContent = ttsEnabled ? 'Voice: On' : 'Voice: Off';
+        if (isStarted && isPlaying) {
+          playCue(currentCueIdx);
+        }
+      });
+
+      btnSoundToggle.addEventListener('click', () => {
+        scoreEnabled = !scoreEnabled;
+        btnSoundToggle.classList.toggle('active', scoreEnabled);
+        btnSoundToggle.textContent = scoreEnabled ? 'Score: On' : 'Score: Off';
+      });
+
+      btnLangCycle.addEventListener('click', () => {
+        const next = langMode === 'de-en' ? 'de' : (langMode === 'de' ? 'en' : 'de-en');
+        setLangMode(next);
+        if (isStarted && isPlaying) {
+          playCue(currentCueIdx);
+        }
+      });
+
+      // Gentle cursor presence stirs moonlight & mist
+      let awakeTimer = null;
+      window.addEventListener('pointermove', (e) => {
+        visual.pointerX = e.clientX / Math.max(1, W);
+        visual.pointerY = e.clientY / Math.max(1, H);
+
+        stageControls.classList.add('awake');
+        clearTimeout(awakeTimer);
+        awakeTimer = setTimeout(() => {
+          stageControls.classList.remove('awake');
+        }, 2600);
+      });
+
+      // Keyboard theatre shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (!isStarted) {
+          if (e.code === 'Enter' || e.code === 'Space') {
+            e.preventDefault();
+            startPerformance();
+          }
+          return;
+        }
+        if (e.code === 'Space') {
+          e.preventDefault();
+          btnPlayPause.click();
+        } else if (e.code === 'ArrowRight') {
+          btnNext.click();
+        } else if (e.code === 'ArrowLeft') {
+          btnPrev.click();
+        }
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>

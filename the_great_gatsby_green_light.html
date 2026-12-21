@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Green Light — Interactive Multisensory Interpretation of The Great Gatsby</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #04070B;
+      --ink: #EAE6DC;
+      --muted: rgba(234, 230, 220, 0.56);
+      --emerald: #52E09C;
+      --emerald-soft: rgba(82, 224, 156, 0.22);
+      --gold: #DFC07A;
+      --ash: #8C9296;
+      --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      touch-action: none;
+    }
+
+    canvas#bay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+      cursor: grab;
+    }
+
+    canvas#bay:active {
+      cursor: grabbing;
+    }
+
+    /* Opening Curtain */
+    .curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      background: radial-gradient(circle at 50% 42%, rgba(11, 28, 25, 0.88) 0%, rgba(4, 7, 11, 0.97) 72%);
+      backdrop-filter: blur(10px);
+      transition: opacity 1.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 1.3s ease;
+    }
+
+    .curtain.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .curtain-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      opacity: 0.85;
+      margin-bottom: 18px;
+    }
+
+    .curtain h1 {
+      font-size: clamp(44px, 7.5vw, 88px);
+      font-weight: 300;
+      letter-spacing: 0.05em;
+      line-height: 1.04;
+      margin-bottom: 12px;
+      text-shadow: 0 0 42px rgba(82, 224, 156, 0.25);
+    }
+
+    .curtain-sub {
+      font-size: clamp(18px, 2.2vw, 23px);
+      font-style: italic;
+      font-weight: 300;
+      color: var(--muted);
+      margin-bottom: 34px;
+      max-width: 560px;
+      line-height: 1.45;
+    }
+
+    .curtain-thesis {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(234, 230, 220, 0.52);
+      max-width: 520px;
+      line-height: 1.75;
+      margin-bottom: 38px;
+      padding: 14px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .enter-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 16px 36px;
+      background: rgba(82, 224, 156, 0.07);
+      color: var(--ink);
+      border: 1px solid rgba(82, 224, 156, 0.55);
+      cursor: pointer;
+      transition: all 0.35s ease;
+    }
+
+    .enter-btn:hover {
+      background: rgba(82, 224, 156, 0.16);
+      color: #FFFFFF;
+      box-shadow: 0 0 36px rgba(82, 224, 156, 0.28);
+      letter-spacing: 0.26em;
+    }
+
+    /* Top Poetic Telemetry HUD (Turns literary theme into felt physics) */
+    .top-hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 15;
+      padding: 20px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 16px;
+    }
+
+    .hud-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hud-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(234, 230, 220, 0.42);
+    }
+
+    .hud-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+      transition: color 0.5s ease;
+    }
+
+    .hud-value.reality {
+      color: var(--ash);
+    }
+
+    .hud-value.past {
+      color: var(--gold);
+    }
+
+    .hud-center {
+      text-align: center;
+      align-items: center;
+    }
+
+    .movement-title {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-style: italic;
+      font-weight: 400;
+      color: rgba(234, 230, 220, 0.85);
+      letter-spacing: 0.04em;
+    }
+
+    /* Interactive Action Hint Pill (Floats subtly above bottom narrative) */
+    .action-prompt {
+      position: fixed;
+      left: 50%;
+      top: 60%;
+      transform: translate(-50%, -50%);
+      z-index: 12;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(234, 230, 220, 0.78);
+      padding: 9px 18px;
+      background: rgba(4, 7, 11, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(6px);
+      text-align: center;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .action-prompt.faded {
+      opacity: 0;
+      transform: translate(-50%, -42%);
+    }
+
+    /* Spoken Interpretive Narration Stage (Lower Third — Cinema Style) */
+    .narration-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      z-index: 16;
+      width: min(820px, 90vw);
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.7s ease;
+    }
+
+    .narration-dock.hidden-captions {
+      opacity: 0;
+    }
+
+    .insight-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+      opacity: 0;
+      transition: opacity 0.6s ease, color 0.6s ease;
+    }
+
+    .insight-tag.visible {
+      opacity: 0.85;
+    }
+
+    .narration-line {
+      font-size: clamp(20px, 2.7vw, 28px);
+      font-weight: 400;
+      line-height: 1.42;
+      color: var(--ink);
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.92);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .narration-line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .narration-line em {
+      color: var(--emerald);
+      font-style: italic;
+    }
+
+    .narration-line.reality-tone em {
+      color: #C2C7CC;
+    }
+
+    .narration-line.gold-tone em {
+      color: var(--gold);
+    }
+
+    /* Bottom Discreet Control Bar */
+    .control-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 25;
+      padding: 14px 24px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: linear-gradient(to top, rgba(4, 7, 11, 0.92) 0%, rgba(4, 7, 11, 0) 100%);
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 7px 12px;
+      background: rgba(8, 13, 20, 0.72);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.25s ease;
+    }
+
+    .ctrl-btn:hover {
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .ctrl-btn.active {
+      color: var(--emerald);
+      border-color: rgba(82, 224, 156, 0.55);
+      background: rgba(82, 224, 156, 0.08);
+    }
+
+    .ctrl-btn.reality-active {
+      color: #FFFFFF;
+      border-color: rgba(210, 216, 222, 0.7);
+      background: rgba(140, 146, 150, 0.22);
+    }
+
+    /* 4 Discoverable Movements Nav */
+    .movement-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .phase-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 6px 11px;
+      background: rgba(255, 255, 255, 0.03);
+      color: rgba(234, 230, 220, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .phase-btn:hover {
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .phase-btn.discovered {
+      color: rgba(234, 230, 220, 0.78);
+      border-color: rgba(223, 192, 122, 0.3);
+    }
+
+    .phase-btn.current {
+      color: var(--gold);
+      border-color: var(--gold);
+      background: rgba(223, 192, 122, 0.1);
+    }
+
+    /* Mobile Rowing Button */
+    .row-hold-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      background: rgba(82, 224, 156, 0.12);
+      color: var(--emerald);
+      border: 1px solid rgba(82, 224, 156, 0.55);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .row-hold-btn:active,
+    .row-hold-btn.rowing {
+      background: var(--emerald);
+      color: #04070B;
+      box-shadow: 0 0 20px rgba(82, 224, 156, 0.45);
+    }
+
+    @media (max-width: 780px) {
+      .top-hud {
+        padding: 14px 16px;
+      }
+      .hud-center {
+        display: none;
+      }
+      .narration-dock {
+        bottom: 112px;
+      }
+      .control-bar {
+        padding: 10px 14px 14px;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Interactive Sound & Light Bay Canvas -->
+  <canvas id="bay"></canvas>
+
+  <!-- Opening Theatre Curtain -->
+  <div class="curtain" id="curtain">
+    <div class="curtain-kicker">Interactive Multisensory Interpretation &middot; F. Scott Fitzgerald (1925)</div>
+    <h1>The Green Light</h1>
+    <div class="curtain-sub">Why Gatsby's dream cannot be reached&mdash;and what happens when you look too closely.</div>
+    <div class="curtain-thesis">
+      Rather than reading the novel passively, you will inhabit the dark water between West Egg and East Egg.<br />
+      <strong>Hold Space or Press the Water</strong> to row toward the green light. <strong>Click the Light</strong> to strip away Gatsby's illusion.
+    </div>
+    <button class="enter-btn" id="btnEnter">Step onto the Water</button>
+  </div>
+
+  <!-- Top Telemetry (Poetic Physics Readouts) -->
+  <header class="top-hud">
+    <div class="hud-block">
+      <span class="hud-label">Distance to the Light</span>
+      <span class="hud-value" id="hudDistance">1.00 mi across the Sound</span>
+    </div>
+
+    <div class="hud-block hud-center">
+      <span class="hud-label">Experiential Movement</span>
+      <span class="movement-title" id="hudMovement">I. The Distance of Wonder</span>
+    </div>
+
+    <div class="hud-block" style="text-align:right; align-items:flex-end;">
+      <span class="hud-label">Current of Time</span>
+      <span class="hud-value past" id="hudYear">Autumn 1922</span>
+    </div>
+  </header>
+
+  <!-- Contextual Prompt -->
+  <div class="action-prompt" id="actionPrompt">
+    Press &amp; Hold Water (or Space) to Reach the Green Light
+  </div>
+
+  <!-- Live Interpretive Narration Subtitles -->
+  <section class="narration-dock" id="narrationDock" aria-live="polite">
+    <div class="insight-tag" id="insightTag"></div>
+    <div class="narration-line" id="narrationLine"></div>
+  </section>
+
+  <!-- Minimal Theatre Controls -->
+  <footer class="control-bar">
+    <div class="ctrl-group">
+      <button class="row-hold-btn" id="btnRowHold">Hold to Reach Forward</button>
+      <button class="ctrl-btn" id="btnInspect">Strip Illusion</button>
+    </div>
+
+    <nav class="movement-pills" aria-label="Interpretive movements">
+      <button class="phase-btn current discovered" data-phase="0">I. Wonder</button>
+      <button class="phase-btn" data-phase="1">II. Asymptote</button>
+      <button class="phase-btn" data-phase="2">III. Bare Bulb</button>
+      <button class="phase-btn" data-phase="3">IV. The Current</button>
+    </nav>
+
+    <div class="ctrl-group">
+      <button class="ctrl-btn active" id="btnVoice">Narrator: On</button>
+      <button class="ctrl-btn active" id="btnScore">Sound: On</button>
+      <button class="ctrl-btn active" id="btnCaptions">Text: On</button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         1. INTERPRETIVE SCRIPT — SPOKEN GUIDANCE REACTING TO USER DISCOVERY
+         (Not plain book recitation: synthesizes Fitzgerald's meaning with
+          what the learner is physically feeling in the mechanics & sound.)
+         ===================================================================== */
+      const MOVEMENTS = [
+        {
+          id: 0,
+          title: 'I. The Distance of Wonder',
+          tag: 'Spatial Metaphor · Long Island Sound',
+          tone: 'emerald',
+          prompt: 'Press & Hold the Water (or Space) to Reach Toward the Light',
+          speech:
+            'Look across the dark bay. Fitzgerald separates Gatsby from Daisy by an expanse of black water on purpose. From across the Sound, distance turns an ordinary dock lamp into an emerald promise. Press and hold the water—or hold Space—to row toward it.',
+          caption:
+            'Fitzgerald puts a dark bay between Gatsby and his dream on purpose: <em>distance is what turns an ordinary dock lamp into a mythic promise.</em> Press and hold to reach for it.'
+        },
+        {
+          id: 1,
+          title: 'II. The Asymptote of Desire',
+          tag: 'Felt Physics · The Receding Future',
+          tone: 'emerald',
+          prompt: 'Keep Pulling Forward — Notice What Happens to the Distance',
+          speech:
+            'Feel the water resist you. The harder you strain forward, the faster the bay stretches ahead of your bow. Notice the distance meter: you get close, yet never arrive. This is the architecture of the American Dream in Gatsby—a future that retreats at the exact speed of your ambition.',
+          caption:
+            'Notice the distance meter: <em>the harder you strain forward, the more the horizon stretches.</em> In Gatsby, the orgastic future recedes at the exact speed of ambition.'
+        },
+        {
+          id: 2,
+          title: 'III. The Collapse of Illusion',
+          tag: 'Optical Irony · Possession vs. Imagination',
+          tone: 'reality',
+          prompt: 'Click the Light (or Strip Illusion) Again to Restore Gatsby’s Dream',
+          speech:
+            'Listen to the music vanish. Stripped of Gatsby’s imagination, there is no emerald miracle—only a bare green electric bulb screwed onto a wooden post above cold water. Fitzgerald’s sharpest irony is that possession destroys wonder. Once Daisy stands beside him, the colossal significance of that light vanishes forever.',
+          caption:
+            'Stripped of Gatsby’s imagination, the miracle collapses into <em>a bare electric bulb on a wooden post.</em> Fitzgerald’s irony: no real person can match the colossal vitality of an illusion.'
+        },
+        {
+          id: 3,
+          title: 'IV. Borne Back Ceaselessly',
+          tag: 'Temporal Paradox · Facing Forward, Drifting Backward',
+          tone: 'gold',
+          prompt: 'Try to Row Against the Current — Watch the Years Beneath You',
+          speech:
+            'Even as you face the green future ahead, watch the current beneath your boat. Every stroke forward only exposes how fiercely time pulls you backward—past nineteen twenty-two, back toward Louisville nineteen seventeen, back to a vanished moment Gatsby tried to repeat. So we beat on, boats against the current, borne back ceaselessly into the past.',
+          caption:
+            'Facing the green future, <em>the current pulls you back toward 1917.</em> Gatsby believed you can repeat the past—so we beat on, boats against the current, borne back ceaselessly into the past.'
+        }
+      ];
+
+      const REACTIVE_WHISPERS = {
+        almostThere: {
+          tag: 'Asymptotic Barrier',
+          tone: 'emerald',
+          speech:
+            'Tomorrow we will run faster, stretch out our arms farther—yet the last fraction of the bay never closes.',
+          caption:
+            '<em>“Tomorrow we will run faster, stretch out our arms farther…”</em> — yet the final fraction of the bay never closes.'
+        },
+        releaseDrift: {
+          tag: 'The Undertow of Memory',
+          tone: 'gold',
+          speech:
+            'The moment you stop straining, the dark current carries you quietly backward into the past.',
+          caption:
+            'The instant you stop straining, <em>the dark current carries you quietly back into the past.</em>'
+        }
+      };
+
+      /* =====================================================================
+         2. EXPERIENTIAL SIMULATION STATE (THE PROCEDURAL METAPHOR)
+         ===================================================================== */
+      let started = false;
+      let currentPhase = 0;
+      const discovered = new Set([0]);
+
+      let voiceOn = true;
+      let scoreOn = true;
+      let captionsOn = true;
+
+      // Physical & optical state
+      let isRowing = false;
+      let realityMode = false;          // Strips illusion -> bare electric bulb
+      let realityBlend = 0;             // Smooth 0 (dream) -> 1 (stark reality)
+      let progress = 0.0;               // 0.0 (West Egg shore) -> asymptotically approaches 0.92 (never 1.0!)
+      let effortTotal = 0.0;            // Accumulated user rowing time
+      let strokeVelocity = 0.0;         // Forward impulse from rowing
+      let currentPull = 0.06;           // Backward pull of the past
+      let memoryYear = 1922.8;          // Drifts back toward 1917.4 in Phase IV or when drifting
+      let lastWhisperTime = 0;
+      let releaseWhispered = false;
+      let phase2Triggered = false;
+      let phase4Triggered = false;
+
+      let pointerX = 0.5;
+      let pointerY = 0.5;
+      let smoothX = 0.5;
+      let smoothY = 0.5;
+
+      // Light position on screen (computed each frame for click hit-testing)
+      let lightScreenX = 0;
+      let lightScreenY = 0;
+      let lightHitRadius = 75;
+
+      /* =====================================================================
+         3. GENERATIVE WEB AUDIO ENGINE (DISTANT JAZZ AGE + WATER + REALITY BELL)
+         ===================================================================== */
+      let audioCtx = null;
+      let masterGain = null;
+      let oceanGain = null;
+      let oceanFilter = null;
+      let jazzMasterGain = null;
+      let jazzFilter = null;
+      let jazzTimer = null;
+      let chordIndex = 0;
+      let oarCooldown = 0;
+
+      // Warm nostalgic 1920s extended jazz voicings (Cmaj9 -> Am9 -> Fmaj9 -> Fm6/G9)
+      const JAZZ_CHORDS = [
+        [261.63, 329.63, 392.00, 493.88, 587.33], // Cmaj9
+        [220.00, 261.63, 329.63, 392.00, 493.88], // Am9
+        [174.61, 220.00, 261.63, 329.63, 392.00], // Fmaj9
+        [174.61, 207.65, 261.63, 293.66, 392.00]  // Fm6/9 (bittersweet nostalgia)
+      ];
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = scoreOn ? 0.72 : 0.0;
+        masterGain.connect(audioCtx.destination);
+
+        // 1. Ocean Bay Water Wash (Pink noise + slow tide filter)
+        const bufLen = audioCtx.sampleRate * 4;
+        const noiseBuf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufLen; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          data[i] = (b0 + b1 + b2 + w * 0.012) * 1.4;
+        }
+        const oceanSrc = audioCtx.createBufferSource();
+        oceanSrc.buffer = noiseBuf;
+        oceanSrc.loop = true;
+
+        oceanFilter = audioCtx.createBiquadFilter();
+        oceanFilter.type = 'lowpass';
+        oceanFilter.frequency.value = 320;
+
+        oceanGain = audioCtx.createGain();
+        oceanGain.gain.value = 0.16;
+
+        oceanSrc.connect(oceanFilter);
+        oceanFilter.connect(oceanGain);
+        oceanGain.connect(masterGain);
+        oceanSrc.start();
+
+        // 2. Distant Jazz Age Harmony Bus (Sounds like music drifting across the bay)
+        jazzFilter = audioCtx.createBiquadFilter();
+        jazzFilter.type = 'lowpass';
+        jazzFilter.frequency.value = 620;
+        jazzFilter.Q.value = 1.2;
+
+        jazzMasterGain = audioCtx.createGain();
+        jazzMasterGain.gain.value = 0.24;
+
+        jazzFilter.connect(jazzMasterGain);
+        jazzMasterGain.connect(masterGain);
+
+        scheduleJazzArpeggio();
+      }
+
+      function playWarmRhodesNote(freq, startTime, duration, volume) {
+        if (!audioCtx || !jazzFilter) return;
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+
+        osc.type = 'sine';
+        // Slight nostalgic wow/flutter detune (like a 1922 phonograph across water)
+        const detune = (Math.random() - 0.5) * 6;
+        osc.frequency.setValueAtTime(freq, startTime);
+        osc.detune.value = detune;
+
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, startTime);
+        overtone.detune.value = detune;
+
+        const overGain = audioCtx.createGain();
+        overGain.gain.value = 0.14;
+
+        g.gain.setValueAtTime(0.0005, startTime);
+        g.gain.linearRampToValueAtTime(volume, startTime + 0.09);
+        g.gain.exponentialRampToValueAtTime(0.0005, startTime + duration);
+
+        osc.connect(g);
+        overtone.connect(overGain);
+        overGain.connect(g);
+        g.connect(jazzFilter);
+
+        osc.start(startTime);
+        overtone.start(startTime);
+        osc.stop(startTime + duration + 0.05);
+        overtone.stop(startTime + duration + 0.05);
+      }
+
+      function scheduleJazzArpeggio() {
+        if (jazzTimer) clearTimeout(jazzTimer);
+        if (audioCtx && scoreOn && started && realityBlend < 0.75) {
+          const now = audioCtx.currentTime;
+          const chord = JAZZ_CHORDS[chordIndex % JAZZ_CHORDS.length];
+          chordIndex++;
+
+          // In Phase IV (the past), transpose slightly down and stretch notes into dreamlike echo
+          const pitchMul = currentPhase === 3 ? 0.94 : 1.0;
+          chord.forEach((f, idx) => {
+            const delay = idx * 0.24 + Math.random() * 0.05;
+            const vol = idx === 0 ? 0.15 : 0.085;
+            playWarmRhodesNote(f * pitchMul, now + delay, 3.8, vol);
+          });
+        }
+        jazzTimer = setTimeout(scheduleJazzArpeggio, 4100);
+      }
+
+      // Soft wooden oar dip & water surge when rowing
+      function playOarStroke() {
+        if (!audioCtx || !scoreOn) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(115 + progress * 45, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.32);
+
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.09, now + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      }
+
+      // Cold solitary harbor bell when stripping Gatsby's illusion
+      function playHarborBell() {
+        if (!audioCtx || !scoreOn) return;
+        const now = audioCtx.currentTime;
+        const partials = [293.66, 587.33, 830.61, 1174.66]; // Hollow metallic D bell
+        partials.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+
+          const amp = 0.11 / (idx + 1);
+          const dur = 3.2 / (idx * 0.6 + 1);
+          g.gain.setValueAtTime(0.0008, now);
+          g.gain.linearRampToValueAtTime(amp, now + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        });
+      }
+
+      function updateAudioMix(t) {
+        if (!audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+
+        masterGain.gain.setTargetAtTime(scoreOn ? 0.72 : 0.0, now, 0.2);
+
+        // Ocean swell breathes naturally + intensifies when rowing
+        if (oceanFilter && oceanGain) {
+          const waveBreath = Math.sin(t * 0.45) * 65;
+          oceanFilter.frequency.setTargetAtTime(280 + waveBreath + strokeVelocity * 520 + realityBlend * 180, now, 0.2);
+          oceanGain.gain.setTargetAtTime(0.14 + strokeVelocity * 0.18 + realityBlend * 0.06, now, 0.25);
+        }
+
+        // Jazz across the bay opens up as you get closer—and dies completely in Reality Mode
+        if (jazzFilter && jazzMasterGain) {
+          const dreamFactor = Math.max(0, 1 - realityBlend * 1.25);
+          jazzFilter.frequency.setTargetAtTime(420 + progress * 1150, now, 0.35);
+          jazzMasterGain.gain.setTargetAtTime((0.20 + progress * 0.22) * dreamFactor, now, 0.35);
+        }
+      }
+
+      /* =====================================================================
+         4. REACTIVE TTS NARRATION ENGINE (INTERPRETIVE CURATOR VOICE)
+         ===================================================================== */
+      let voices = [];
+      function loadVoices() {
+        if (!('speechSynthesis' in window)) return;
+        voices = window.speechSynthesis.getVoices() || [];
+      }
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      function selectEnglishVoice() {
+        if (!voices.length) loadVoices();
+        const en = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
+        if (!en.length) return null;
+        const ranked = [...en].sort((a, b) => {
+          const score = (v) => {
+            let s = 0;
+            if (/natural|neural|google us|google uk|samantha|daniel|karen|serena|arthur|martha/i.test(v.name)) s += 4;
+            if (/en-gb/i.test(v.lang)) s += 1;
+            if (v.localService) s += 1;
+            return s;
+          };
+          return score(b) - score(a);
+        });
+        return ranked[0];
+      }
+
+      const insightTagEl = document.getElementById('insightTag');
+      const narrationLineEl = document.getElementById('narrationLine');
+      const actionPromptEl = document.getElementById('actionPrompt');
+      const hudMovementEl = document.getElementById('hudMovement');
+
+      function deliverInterpretation(tag, captionHtml, spokenText, tone, promptText) {
+        // Update captions cleanly
+        insightTagEl.textContent = tag;
+        insightTagEl.style.color =
+          tone === 'reality' ? '#B8BEC4' :
+          tone === 'gold' ? 'var(--gold)' : 'var(--emerald)';
+        insightTagEl.classList.add('visible');
+
+        narrationLineEl.className = `narration-line ${tone === 'reality' ? 'reality-tone' : (tone === 'gold' ? 'gold-tone' : '')}`;
+        narrationLineEl.classList.remove('visible');
+
+        setTimeout(() => {
+          narrationLineEl.innerHTML = captionHtml;
+          narrationLineEl.classList.add('visible');
+        }, 120);
+
+        if (promptText) {
+          actionPromptEl.textContent = promptText;
+          actionPromptEl.classList.remove('faded');
+        }
+
+        // Speak via Web Speech API
+        if (!voiceOn || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(spokenText);
+        utter.lang = 'en-US';
+        const v = selectEnglishVoice();
+        if (v) utter.voice = v;
+        utter.rate = tone === 'reality' ? 0.88 : 0.91;
+        utter.pitch = tone === 'reality' ? 0.90 : 0.95;
+        utter.volume = 0.95;
+        window.speechSynthesis.speak(utter);
+      }
+
+      function enterMovement(idx, speak = true) {
+        currentPhase = idx;
+        discovered.add(idx);
+        const m = MOVEMENTS[idx];
+
+        hudMovementEl.textContent = m.title;
+
+        // Sync reality mode automatically if user jumps directly to III or leaves III
+        if (idx === 2) {
+          if (!realityMode) {
+            realityMode = true;
+            playHarborBell();
+          }
+        } else if (realityMode) {
+          realityMode = false;
+        }
+
+        updatePhaseButtons();
+        updateInspectButton();
+
+        if (speak) {
+          deliverInterpretation(m.tag, m.caption, m.speech, m.tone, m.prompt);
+        }
+      }
+
+      function updatePhaseButtons() {
+        document.querySelectorAll('.phase-btn').forEach((btn) => {
+          const p = Number(btn.dataset.phase);
+          btn.classList.toggle('current', p === currentPhase);
+          btn.classList.toggle('discovered', discovered.has(p));
+        });
+      }
+
+      function updateInspectButton() {
+        const btn = document.getElementById('btnInspect');
+        btn.classList.toggle('reality-active', realityMode);
+        btn.textContent = realityMode ? 'Restore Dream' : 'Strip Illusion';
+      }
+
+      /* =====================================================================
+         5. GENERATIVE CANVAS — LONG ISLAND SOUND, MIRAGE, BULB & MEMORY CURRENT
+         ===================================================================== */
+      const canvas = document.getElementById('bay');
+      const ctx = canvas.getContext('2d');
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Scene particles
+      const stars = [];
+      const fireflies = []; // Golden West Egg party sparks
+      const memoryFragments = []; // Floating dates & phrases pulled backward in the current
+      const ripples = [];
+
+      const MEMORY_TEXTS = [
+        '1922', '1917 · LOUISVILLE', 'FIVE YEARS AGO', 'A GREEN BREAST OF THE NEW WORLD',
+        'DAISY’S VOICE', 'GOLDEN CHAMPAGNE', 'CAN’T REPEAT THE PAST?', 'WEST EGG',
+        'OCTOBER 1917', 'WHY OF COURSE YOU CAN'
+      ];
+
+      function initParticles() {
+        stars.length = 0;
+        for (let i = 0; i < 110; i++) {
+          stars.push({
+            x: Math.random() * W,
+            y: Math.random() * H * 0.44,
+            r: 0.4 + Math.random() * 1.4,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.5 + Math.random() * 1.5
+          });
+        }
+
+        fireflies.length = 0;
+        for (let i = 0; i < 42; i++) {
+          fireflies.push({
+            x: Math.random() * W,
+            y: H * (0.18 + Math.random() * 0.45),
+            r: 1.0 + Math.random() * 2.5,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -4 - Math.random() * 10,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        memoryFragments.length = 0;
+        for (let i = 0; i < 16; i++) {
+          memoryFragments.push({
+            text: MEMORY_TEXTS[i % MEMORY_TEXTS.length],
+            lane: (Math.random() - 0.5) * 1.55, // Perspective lane (-0.8 to +0.8)
+            z: Math.random(),                   // 0 = horizon, 1 = foreground (drifting toward/past viewer = into the past)
+            speed: 0.045 + Math.random() * 0.06
+          });
+        }
+      }
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!stars.length) initParticles();
+      }
+
+      const hudDistanceEl = document.getElementById('hudDistance');
+      const hudYearEl = document.getElementById('hudYear');
+
+      let t = 0;
+      let prevTs = performance.now();
+
+      function render(ts) {
+        const dt = Math.min(0.05, (ts - prevTs) / 1000);
+        prevTs = ts;
+        t += dt;
+
+        // Smooth cursor & reality transition
+        smoothX += (pointerX - smoothX) * Math.min(1, dt * 3.5);
+        smoothY += (pointerY - smoothY) * Math.min(1, dt * 3.5);
+        const targetReality = realityMode ? 1.0 : 0.0;
+        realityBlend += (targetReality - realityBlend) * Math.min(1, dt * 2.6);
+
+        // ============================================================
+        // ASYMPTOTIC PHYSICS OF DESIRE & THE CURRENT OF THE PAST
+        // ============================================================
+        if (started) {
+          if (isRowing) {
+            effortTotal += dt;
+            actionPromptEl.classList.add('faded');
+
+            // Asymptotic forward gain: the closer you get to 0.91, the harder the bay stretches!
+            const remaining = Math.max(0.008, 0.91 - progress);
+            const forwardPush = remaining * 0.58 * dt;
+            progress = Math.min(0.905, progress + forwardPush);
+            strokeVelocity += (1.0 - strokeVelocity) * Math.min(1, dt * 3.2);
+
+            // Oar stroke sound & water ripple
+            oarCooldown -= dt;
+            if (oarCooldown <= 0) {
+              playOarStroke();
+              ripples.push({
+                x: W * 0.5 + (Math.random() - 0.5) * 90,
+                y: H * 0.86,
+                r: 12,
+                alpha: 0.45
+              });
+              oarCooldown = 1.05;
+            }
+
+            // Trigger Movement II (Asymptote discovery) after straining for ~4.2 seconds
+            if (!phase2Triggered && effortTotal > 4.2 && currentPhase === 0 && !realityMode) {
+              phase2Triggered = true;
+              enterMovement(1, true);
+            }
+
+            // Trigger Movement IV (The Current of the Past) after deeper striving
+            if (!phase4Triggered && effortTotal > 12.5 && currentPhase === 1 && !realityMode) {
+              phase4Triggered = true;
+              enterMovement(3, true);
+            }
+
+            // Reactive whisper if user keeps pressing at the asymptote
+            if (progress > 0.84 && ts - lastWhisperTime > 17000 && currentPhase >= 1 && !realityMode) {
+              lastWhisperTime = ts;
+              const w = REACTIVE_WHISPERS.almostThere;
+              deliverInterpretation(w.tag, w.caption, w.speech, w.tone);
+            }
+          } else {
+            // The Current of the Past gently draws you backward whenever you cease straining
+            strokeVelocity *= Math.pow(0.18, dt);
+            currentPull = currentPhase === 3 ? 0.14 : 0.065;
+            if (progress > 0.02) {
+              progress = Math.max(0.0, progress - currentPull * dt);
+              if (!releaseWhispered && effortTotal > 5.5 && progress < 0.55 && ts - lastWhisperTime > 12000 && !realityMode) {
+                releaseWhispered = true;
+                lastWhisperTime = ts;
+                const w = REACTIVE_WHISPERS.releaseDrift;
+                deliverInterpretation(w.tag, w.caption, w.speech, w.tone);
+              }
+            }
+          }
+
+          // Update memory year readout (drifts backward toward 1917 during Phase IV or passive drift)
+          const targetYear = currentPhase === 3
+            ? 1917.4 + (1 - progress) * 0.6
+            : (isRowing ? 1922.8 - Math.min(2.2, effortTotal * 0.15) : Math.max(1917.5, memoryYear - dt * 0.18));
+          memoryYear += (targetYear - memoryYear) * Math.min(1, dt * 0.9);
+        }
+
+        // Update Top Telemetry HUD
+        const displayMiles = Math.max(0.07, 1.0 - progress * 1.02);
+        if (realityBlend > 0.5) {
+          hudDistanceEl.textContent = '0.00 mi · Bare Timber Dock';
+          hudDistanceEl.className = 'hud-value reality';
+        } else {
+          hudDistanceEl.textContent = `${displayMiles.toFixed(2)} mi across the Sound`;
+          hudDistanceEl.className = 'hud-value';
+        }
+
+        const yrInt = Math.floor(memoryYear);
+        hudYearEl.textContent = yrInt <= 1917
+          ? 'October 1917 · Louisville'
+          : (yrInt < 1922 ? `Drifting Back · ${yrInt}` : 'Summer 1922 · West Egg');
+
+        updateAudioMix(t);
+
+        // ============================================================
+        // RENDERING THE BAY, LIGHT, REALITY COLLAPSE & MEMORY CURRENT
+        // ============================================================
+        const horizonY = H * (0.47 - progress * 0.03 + (smoothY - 0.5) * 0.025);
+        lightScreenX = W * (0.5 + (smoothX - 0.5) * 0.06);
+        lightScreenY = horizonY - (14 + progress * 18 + realityBlend * 38);
+        lightHitRadius = 70 + realityBlend * 50;
+
+        // 1. Nocturnal Sky (Shifts from rich emerald-indigo dream to flat ash-gray in reality mode)
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        const dreamR = Math.round(4 + realityBlend * 16);
+        const dreamG = Math.round(10 + (1 - realityBlend) * 10 + realityBlend * 14);
+        const dreamB = Math.round(19 + (1 - realityBlend) * 12 + realityBlend * 8);
+        sky.addColorStop(0, `rgb(${dreamR}, ${dreamG}, ${dreamB})`);
+        sky.addColorStop(1, `rgb(${Math.round(7 + realityBlend * 18)}, ${Math.round(20 - realityBlend * 2)}, ${Math.round(24 - realityBlend * 4)})`);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        // 2. Stars (Fade under ash haze in reality mode)
+        const starVis = 1 - realityBlend * 0.72;
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(t * s.speed + s.phase));
+          ctx.fillStyle = `rgba(234, 230, 220, ${twinkle * 0.55 * starVis})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. Distant East Egg Mansion Silhouette & Pier
+        ctx.fillStyle = realityBlend > 0.5 ? '#121518' : '#05090E';
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        ctx.lineTo(W * 0.18, horizonY - 12);
+        ctx.lineTo(W * 0.34, horizonY - 22);
+        ctx.lineTo(W * 0.44, horizonY - 8);
+        ctx.lineTo(W * 0.56, horizonY - 6);
+        ctx.lineTo(W * 0.72, horizonY - 26);
+        ctx.lineTo(W * 0.88, horizonY - 14);
+        ctx.lineTo(W, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Wooden Dock Pier stretching beneath the light (becomes stark and detailed in Reality Mode)
+        const pierScale = 0.55 + progress * 0.55 + realityBlend * 1.1;
+        const postH = 26 * pierScale;
+        ctx.strokeStyle = `rgba(28, 32, 36, ${0.55 + realityBlend * 0.45})`;
+        ctx.lineWidth = 3 * pierScale;
+        ctx.beginPath();
+        ctx.moveTo(lightScreenX, lightScreenY + 4);
+        ctx.lineTo(lightScreenX, horizonY + 10 * pierScale);
+        ctx.stroke();
+
+        // Cross timber dock beams visible in Reality Mode
+        if (realityBlend > 0.15) {
+          ctx.save();
+          ctx.globalAlpha = realityBlend * 0.85;
+          ctx.fillStyle = '#14171A';
+          ctx.fillRect(lightScreenX - 95 * pierScale, horizonY + 2, 190 * pierScale, 6 * pierScale);
+          for (let p = -3; p <= 3; p++) {
+            ctx.fillRect(lightScreenX + p * 28 * pierScale - 2, horizonY + 2, 4 * pierScale, 28 * pierScale);
+          }
+          // Metal hood & bare glass bulb fixture
+          ctx.fillStyle = '#1E2326';
+          ctx.beginPath();
+          ctx.arc(lightScreenX, lightScreenY - 4, 12 * pierScale, Math.PI, 0);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 4. THE GREEN LIGHT (Mythic Emerald Mirage <-> Cold Bare Electric Bulb)
+        const pulse = 1 + Math.sin(t * 2.1) * 0.08 + strokeVelocity * 0.18;
+        const dreamIntensity = 1 - realityBlend;
+
+        if (dreamIntensity > 0.02) {
+          // Mythic expansive emerald-gold aura
+          const auraR = (130 + progress * 170) * pulse;
+          const aura = ctx.createRadialGradient(lightScreenX, lightScreenY, 2, lightScreenX, lightScreenY, auraR);
+          aura.addColorStop(0, `rgba(175, 255, 214, ${0.95 * dreamIntensity})`);
+          aura.addColorStop(0.18, `rgba(82, 224, 156, ${0.52 * dreamIntensity})`);
+          aura.addColorStop(0.5, `rgba(34, 138, 98, ${0.18 * dreamIntensity})`);
+          aura.addColorStop(1, 'rgba(4, 7, 11, 0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(lightScreenX, lightScreenY, auraR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Core Lamp Filament (Always present — stark and tiny when illusion is stripped)
+        const coreR = (5 + progress * 4) * dreamIntensity + 6 * realityBlend;
+        ctx.fillStyle = realityBlend > 0.5 ? '#A6CDB8' : '#E2FFF0';
+        ctx.beginPath();
+        ctx.arc(lightScreenX, lightScreenY, coreR, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (realityBlend > 0.35) {
+          // Stark small glass filament glow & harsh cold cone
+          const bulbHalo = ctx.createRadialGradient(lightScreenX, lightScreenY, 2, lightScreenX, lightScreenY, 34);
+          bulbHalo.addColorStop(0, `rgba(165, 205, 182, ${0.42 * realityBlend})`);
+          bulbHalo.addColorStop(1, 'rgba(165, 205, 182, 0)');
+          ctx.fillStyle = bulbHalo;
+          ctx.beginPath();
+          ctx.arc(lightScreenX, lightScreenY, 34, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle technical annotation in Reality Mode emphasizing disenchantment
+          ctx.save();
+          ctx.globalAlpha = (realityBlend - 0.35) / 0.65 * 0.7;
+          ctx.font = '10px "IBM Plex Mono", monospace';
+          ctx.fillStyle = '#A8B0B6';
+          ctx.textAlign = 'center';
+          ctx.fillText('60W GREEN MARINE LAMP · BUCHANAN PIER', lightScreenX, lightScreenY - 34);
+          ctx.restore();
+        }
+
+        // 5. Long Island Sound Water Surface
+        const water = ctx.createLinearGradient(0, horizonY, 0, H);
+        water.addColorStop(0, realityBlend > 0.5 ? '#0C1115' : '#061317');
+        water.addColorStop(0.55, '#04090E');
+        water.addColorStop(1, '#020407');
+        ctx.fillStyle = water;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        // 6. Shimmering Emerald Pillar Reflection on Rippling Water
+        const waveRows = 48;
+        for (let i = 0; i < waveRows; i++) {
+          const frac = i / waveRows; // 0 = horizon, 1 = foreground
+          const y = horizonY + Math.pow(frac, 1.55) * (H - horizonY);
+          const sway = Math.sin(t * (2.2 + strokeVelocity * 2.5) - frac * 14) * (10 + frac * 34);
+          const spread = (14 + frac * (110 + progress * 90)) * (1 - realityBlend * 0.72);
+          const alpha = (0.45 * (1 - frac * 0.65)) * (0.25 + dreamIntensity * 0.75);
+
+          ctx.strokeStyle = realityBlend > 0.5
+            ? `rgba(130, 155, 145, ${alpha * 0.5})`
+            : `rgba(82, 224, 156, ${alpha})`;
+          ctx.lineWidth = 1.2 + frac * 3.2;
+          ctx.beginPath();
+          ctx.moveTo(lightScreenX - spread + sway, y);
+          ctx.lineTo(lightScreenX + spread + sway, y);
+          ctx.stroke();
+        }
+
+        // 7. THE CURRENT OF TIME (Luminous Memory Fragments Flowing Backward Past the Boat)
+        const currentVis = currentPhase === 3 ? 0.92 : (0.18 + progress * 0.48) * (1 - realityBlend * 0.65);
+        if (currentVis > 0.05) {
+          ctx.save();
+          ctx.textAlign = 'center';
+          for (let i = 0; i < memoryFragments.length; i++) {
+            const m = memoryFragments[i];
+            // Even when rowing forward, the current carries time past you into the past!
+            const flowSpeed = m.speed * (1.0 + strokeVelocity * 2.8 + (currentPhase === 3 ? 1.1 : 0));
+            m.z += flowSpeed * dt;
+            if (m.z > 1.08) {
+              m.z = 0.02;
+              m.lane = (Math.random() - 0.5) * 1.55;
+            }
+
+            const persp = Math.pow(m.z, 1.65);
+            const mx = W * 0.5 + m.lane * W * (0.18 + persp * 0.65);
+            const my = horizonY + persp * (H - horizonY) * 0.96;
+            const fade = Math.sin(Math.min(1, m.z) * Math.PI) * currentVis;
+            const fontSize = Math.round(9 + persp * 11);
+
+            ctx.font = `${fontSize}px "IBM Plex Mono", monospace`;
+            ctx.fillStyle = `rgba(223, 192, 122, ${fade * 0.62})`;
+            ctx.fillText(m.text, mx, my);
+
+            // Faint golden wake line trailing backward
+            ctx.strokeStyle = `rgba(223, 192, 122, ${fade * 0.18})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(mx, my + 4);
+            ctx.lineTo(mx + m.lane * 18, my + 18 + persp * 26);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 8. Expanding Oar Water Ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += dt * 95;
+          rp.alpha -= dt * 0.35;
+          if (rp.alpha <= 0) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.scale(1, 0.34);
+          ctx.strokeStyle = `rgba(180, 235, 210, ${rp.alpha * 0.45})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y / 0.34, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 9. Floating Jazz Age Golden Sparks (Dissolve into gray ash in Reality Mode)
+        for (let i = 0; i < fireflies.length; i++) {
+          const f = fireflies[i];
+          f.phase += dt * 1.4;
+          f.x += (f.vx + Math.sin(f.phase) * 8) * dt;
+          f.y += (f.vy * (realityBlend > 0.5 ? -0.4 : 1)) * dt;
+          if (f.y < H * 0.1) f.y = horizonY + 30;
+          if (f.y > horizonY + 40) f.y = H * 0.12;
+          if (f.x < 0) f.x = W;
+          if (f.x > W) f.x = 0;
+
+          const fAlpha = (0.18 + 0.32 * Math.abs(Math.sin(f.phase))) * (0.45 + progress * 0.55);
+          ctx.fillStyle = realityBlend > 0.5
+            ? `rgba(155, 162, 168, ${fAlpha * 0.55})`
+            : `rgba(223, 192, 122, ${fAlpha})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 10. Subtle First-Person Boat Bow Silhouette (Bobs with the current & strains forward)
+        const bowBob = Math.sin(t * 1.9) * 5 - strokeVelocity * 10;
+        const bowY = H - 14 + bowBob;
+        ctx.fillStyle = '#030508';
+        ctx.beginPath();
+        ctx.moveTo(W * 0.5 - 115, H + 20);
+        ctx.quadraticCurveTo(W * 0.5 - 32, bowY - 26, W * 0.5, bowY - 46);
+        ctx.quadraticCurveTo(W * 0.5 + 32, bowY - 26, W * 0.5 + 115, H + 20);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = realityBlend > 0.5
+          ? 'rgba(160, 170, 175, 0.22)'
+          : `rgba(82, 224, 156, ${0.18 + progress * 0.25})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        requestAnimationFrame(render);
+      }
+
+      /* =====================================================================
+         6. USER INTERACTIONS & CONTROLS
+         ===================================================================== */
+      const curtain = document.getElementById('curtain');
+      const btnEnter = document.getElementById('btnEnter');
+      const btnRowHold = document.getElementById('btnRowHold');
+      const btnInspect = document.getElementById('btnInspect');
+      const btnVoice = document.getElementById('btnVoice');
+      const btnScore = document.getElementById('btnScore');
+      const btnCaptions = document.getElementById('btnCaptions');
+      const narrationDock = document.getElementById('narrationDock');
+
+      function startExperience() {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        started = true;
+        curtain.classList.add('hidden');
+        enterMovement(0, true);
+      }
+
+      btnEnter.addEventListener('click', startExperience);
+
+      function toggleRealityMode() {
+        if (!started) return;
+        realityMode = !realityMode;
+        if (realityMode) {
+          playHarborBell();
+          enterMovement(2, true);
+        } else {
+          enterMovement(effortTotal > 10 ? 3 : (effortTotal > 3.5 ? 1 : 0), true);
+        }
+      }
+
+      btnInspect.addEventListener('click', toggleRealityMode);
+
+      // Canvas pointer: clicking the Green Light strips/restores illusion; holding water rows forward
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!started) return;
+        const distToLight = Math.hypot(e.clientX - lightScreenX, e.clientY - lightScreenY);
+        if (distToLight <= lightHitRadius) {
+          toggleRealityMode();
+          return;
+        }
+        isRowing = true;
+        btnRowHold.classList.add('rowing');
+      });
+
+      window.addEventListener('pointerup', () => {
+        isRowing = false;
+        btnRowHold.classList.remove('rowing');
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        pointerX = e.clientX / Math.max(1, W);
+        pointerY = e.clientY / Math.max(1, H);
+        if (started) {
+          const distToLight = Math.hypot(e.clientX - lightScreenX, e.clientY - lightScreenY);
+          canvas.style.cursor = distToLight <= lightHitRadius ? 'pointer' : (isRowing ? 'grabbing' : 'grab');
+        }
+      });
+
+      // Dedicated mobile/button hold-to-row
+      btnRowHold.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (!started) startExperience();
+        isRowing = true;
+        btnRowHold.classList.add('rowing');
+      });
+      btnRowHold.addEventListener('pointerup', () => {
+        isRowing = false;
+        btnRowHold.classList.remove('rowing');
+      });
+      btnRowHold.addEventListener('pointerleave', () => {
+        isRowing = false;
+        btnRowHold.classList.remove('rowing');
+      });
+
+      // Keyboard controls (Space / Up Arrow to row; R to strip illusion)
+      window.addEventListener('keydown', (e) => {
+        if (!started) {
+          if (e.code === 'Enter' || e.code === 'Space') {
+            e.preventDefault();
+            startExperience();
+          }
+          return;
+        }
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+          e.preventDefault();
+          isRowing = true;
+          btnRowHold.classList.add('rowing');
+        } else if (e.key === 'r' || e.key === 'R') {
+          toggleRealityMode();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+          isRowing = false;
+          btnRowHold.classList.remove('rowing');
+        }
+      });
+
+      // Movement selector pills
+      document.querySelectorAll('.phase-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!started) startExperience();
+          enterMovement(Number(btn.dataset.phase), true);
+        });
+      });
+
+      // Audio / Voice / Captions toggles
+      btnVoice.addEventListener('click', () => {
+        voiceOn = !voiceOn;
+        btnVoice.classList.toggle('active', voiceOn);
+        btnVoice.textContent = voiceOn ? 'Narrator: On' : 'Narrator: Off';
+        if (!voiceOn && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      });
+
+      btnScore.addEventListener('click', () => {
+        scoreOn = !scoreOn;
+        btnScore.classList.toggle('active', scoreOn);
+        btnScore.textContent = scoreOn ? 'Sound: On' : 'Sound: Off';
+      });
+
+      btnCaptions.addEventListener('click', () => {
+        captionsOn = !captionsOn;
+        btnCaptions.classList.toggle('active', captionsOn);
+        btnCaptions.textContent = captionsOn ? 'Text: On' : 'Text: Off';
+        narrationDock.classList.toggle('hidden-captions', !captionsOn);
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>

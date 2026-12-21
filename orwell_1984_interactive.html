@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1984 — The Architecture of Control | Interactive Multisensory Interpretation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0A0C0E;
+      --paper: #E9E1CF;
+      --ink: #EDE8DC;
+      --muted: rgba(237, 232, 220, 0.56);
+      --amber: #E2A954;
+      --crimson: #D9483B;
+      --crt: #68B8A4;
+      --steel: #7E8C94;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Space Grotesk', system-ui, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Full-bleed Generative Canvas (Telescreen scanlines, lexical particles, incinerator sparks, aperture) */
+    canvas#stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Subtle CRT scanline texture overlay */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.0) 0px,
+        rgba(255, 255, 255, 0.0) 2px,
+        rgba(0, 0, 0, 0.14) 3px,
+        rgba(0, 0, 0, 0.14) 4px
+      );
+      opacity: 0.4;
+      transition: opacity 0.8s ease;
+    }
+
+    /* Opening Theatre Curtain */
+    .curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      background: radial-gradient(circle at 50% 42%, rgba(28, 22, 18, 0.92) 0%, rgba(8, 10, 12, 0.98) 74%);
+      backdrop-filter: blur(10px);
+      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), visibility 1.1s ease;
+    }
+
+    .curtain.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .curtain-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 18px;
+    }
+
+    .curtain h1 {
+      font-family: var(--font-sans);
+      font-size: clamp(54px, 9.5vw, 118px);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      line-height: 0.96;
+      margin-bottom: 14px;
+      color: var(--ink);
+      text-shadow: 0 0 36px rgba(217, 72, 59, 0.2);
+    }
+
+    .curtain-sub {
+      font-size: clamp(19px, 2.3vw, 24px);
+      font-style: italic;
+      color: var(--muted);
+      max-width: 560px;
+      margin-bottom: 30px;
+      line-height: 1.45;
+    }
+
+    .curtain-brief {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: rgba(237, 232, 220, 0.54);
+      max-width: 560px;
+      line-height: 1.8;
+      margin-bottom: 36px;
+      padding: 15px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .enter-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 16px 38px;
+      background: rgba(217, 72, 59, 0.1);
+      color: var(--ink);
+      border: 1px solid rgba(217, 72, 59, 0.65);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .enter-btn:hover {
+      background: rgba(217, 72, 59, 0.24);
+      color: #FFFFFF;
+      box-shadow: 0 0 34px rgba(217, 72, 59, 0.3);
+      letter-spacing: 0.26em;
+    }
+
+    /* Top Surveillance & Conceptual Telemetry Bar */
+    .top-hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: 18px 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 16px;
+    }
+
+    .hud-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hud-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(237, 232, 220, 0.42);
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      transition: color 0.4s ease;
+    }
+
+    .hud-val.alert {
+      color: var(--crimson);
+    }
+
+    .hud-val.crt {
+      color: var(--crt);
+    }
+
+    .telescreen-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(10, 12, 14, 0.72);
+      color: var(--muted);
+      transition: all 0.35s ease;
+    }
+
+    .telescreen-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--steel);
+      transition: all 0.35s ease;
+    }
+
+    .telescreen-badge.watching {
+      border-color: rgba(217, 72, 59, 0.65);
+      color: #F5B4AD;
+      box-shadow: 0 0 18px rgba(217, 72, 59, 0.2);
+    }
+
+    .telescreen-badge.watching .telescreen-dot {
+      background: var(--crimson);
+      box-shadow: 0 0 10px var(--crimson);
+      animation: blinkRec 1.1s infinite ease-in-out;
+    }
+
+    @keyframes blinkRec {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* Central Interactive Stage Container */
+    .stage-ui {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 78px 24px 195px;
+      pointer-events: none;
+    }
+
+    .movement-panel {
+      display: none;
+      width: min(860px, 94vw);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      pointer-events: auto;
+      animation: fadeSlideIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .movement-panel.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       MOVEMENT I: WINSTON'S DIARY (PRIVATE LANGUAGE & SURVEILLANCE)
+       ============================================================ */
+    .diary-sheet {
+      width: min(680px, 92vw);
+      padding: 32px 34px;
+      background: linear-gradient(160deg, rgba(235, 226, 206, 0.08) 0%, rgba(20, 19, 17, 0.82) 100%);
+      border: 1px solid rgba(226, 169, 84, 0.3);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      position: relative;
+      transition: border-color 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .diary-sheet.watched {
+      border-color: rgba(217, 72, 59, 0.55);
+      box-shadow: 0 0 42px rgba(217, 72, 59, 0.16);
+    }
+
+    .diary-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .diary-prompt {
+      font-size: clamp(20px, 2.6vw, 27px);
+      font-style: italic;
+      line-height: 1.45;
+      color: var(--paper);
+      margin-bottom: 20px;
+      min-height: 44px;
+    }
+
+    .diary-input-wrap {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      border-bottom: 1px solid rgba(233, 225, 207, 0.32);
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+
+    .diary-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #FFFFFF;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-style: italic;
+      caret-color: var(--amber);
+      user-select: text;
+    }
+
+    .diary-input::placeholder {
+      color: rgba(233, 225, 207, 0.32);
+    }
+
+    .diary-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .thought-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      padding: 6px 11px;
+      background: rgba(226, 169, 84, 0.08);
+      border: 1px solid rgba(226, 169, 84, 0.3);
+      color: var(--paper);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .thought-chip:hover {
+      background: rgba(226, 169, 84, 0.2);
+      border-color: var(--amber);
+    }
+
+    .thought-chip.flagged {
+      background: rgba(217, 72, 59, 0.16);
+      border-color: var(--crimson);
+      color: #F8BCB6;
+      text-decoration: line-through;
+    }
+
+    .diary-output {
+      margin-top: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--crimson);
+      min-height: 22px;
+    }
+
+    /* ============================================================
+       MOVEMENT II: NEWSPEAK LEXICON COLLAPSE
+       ============================================================ */
+    .lexicon-header {
+      text-align: center;
+      max-width: 660px;
+    }
+
+    .lexicon-meter-wrap {
+      width: min(560px, 86vw);
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin: 8px auto 4px;
+    }
+
+    .lexicon-meter-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--crimson), var(--amber), var(--crt));
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .word-constellation {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      max-width: 760px;
+      padding: 16px 8px;
+      transition: max-width 0.7s ease;
+    }
+
+    .lex-word {
+      font-family: var(--font-serif);
+      font-size: clamp(19px, 2.3vw, 25px);
+      padding: 8px 16px;
+      border: 1px solid rgba(233, 225, 207, 0.26);
+      background: rgba(233, 225, 207, 0.05);
+      color: var(--paper);
+      cursor: pointer;
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .lex-word:hover:not(.pruned) {
+      border-color: var(--amber);
+      background: rgba(226, 169, 84, 0.14);
+      transform: translateY(-2px);
+    }
+
+    .lex-word.pruned {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border-color: rgba(217, 72, 59, 0.45);
+      background: rgba(217, 72, 59, 0.12);
+      color: #E79B94;
+      cursor: default;
+    }
+
+    .lex-word.vaporized {
+      opacity: 0.18;
+      transform: scale(0.76);
+      border-style: dashed;
+      text-decoration: line-through;
+      pointer-events: none;
+    }
+
+    .newspeak-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* ============================================================
+       MOVEMENT III: THE MEMORY HOLE (MUTABLE HISTORY)
+       ============================================================ */
+    .records-desk {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 22px;
+      align-items: center;
+      width: min(800px, 94vw);
+    }
+
+    .slip-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .archive-slip {
+      padding: 16px 20px;
+      background: rgba(18, 22, 26, 0.84);
+      border: 1px solid rgba(233, 225, 207, 0.2);
+      border-left: 3px solid var(--amber);
+      cursor: pointer;
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .archive-slip:hover {
+      border-color: rgba(226, 169, 84, 0.65);
+      transform: translateX(4px);
+    }
+
+    .archive-slip.incinerating {
+      transform: translateX(90px) scale(0.86);
+      opacity: 0;
+      filter: blur(4px);
+    }
+
+    .archive-slip.rectified {
+      border-left-color: var(--crt);
+      background: rgba(14, 24, 24, 0.86);
+    }
+
+    .slip-meta {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .slip-text {
+      font-size: clamp(17px, 2vw, 21px);
+      line-height: 1.38;
+      color: var(--ink);
+    }
+
+    .slip-text strong {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .archive-slip.rectified .slip-text strong {
+      color: var(--crt);
+    }
+
+    .memory-hole-slot {
+      width: 175px;
+      height: 220px;
+      border: 1px solid rgba(217, 72, 59, 0.48);
+      background: radial-gradient(circle at center, rgba(217, 72, 59, 0.24) 0%, rgba(10, 8, 9, 0.94) 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      gap: 10px;
+      box-shadow: inset 0 0 38px rgba(0, 0, 0, 0.92), 0 0 24px rgba(217, 72, 59, 0.14);
+      transition: all 0.35s ease;
+    }
+
+    .memory-hole-slot.burning {
+      border-color: #FF7F50;
+      box-shadow: inset 0 0 42px rgba(255, 110, 50, 0.65), 0 0 42px rgba(255, 95, 45, 0.45);
+      transform: scale(1.04);
+    }
+
+    .slot-slit {
+      width: 112px;
+      height: 14px;
+      border-radius: 7px;
+      background: #020203;
+      border: 1px solid rgba(255, 130, 80, 0.5);
+      box-shadow: inset 0 0 12px rgba(255, 90, 40, 0.7);
+    }
+
+    .slot-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #F4A698;
+    }
+
+    .slot-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       MOVEMENT IV: DOUBLETHINK (2 + 2 = ?)
+       ============================================================ */
+    .doublethink-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      text-align: center;
+    }
+
+    .equation-display {
+      font-family: var(--font-sans);
+      font-size: clamp(54px, 10vw, 116px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      transition: all 0.4s ease;
+    }
+
+    .equation-result {
+      display: inline-block;
+      min-width: 1.1em;
+      color: var(--amber);
+      border-bottom: 3px solid rgba(226, 169, 84, 0.5);
+      transition: all 0.35s ease;
+    }
+
+    .equation-result.strain {
+      color: var(--crimson);
+      border-bottom-color: var(--crimson);
+      animation: shakeHard 0.14s infinite alternate;
+    }
+
+    .equation-result.surrender {
+      color: var(--crt);
+      border-bottom-color: var(--crt);
+      text-shadow: 0 0 36px rgba(104, 184, 164, 0.5);
+    }
+
+    @keyframes shakeHard {
+      0% { transform: translate(-2px, 1px); }
+      100% { transform: translate(2px, -1px); }
+    }
+
+    .dt-choices {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .dt-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 14px 26px;
+      background: rgba(14, 17, 20, 0.85);
+      color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .dt-btn:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .dt-btn.party-choice {
+      border-color: rgba(217, 72, 59, 0.55);
+      color: #F7C2BC;
+    }
+
+    .dt-btn.party-choice:hover {
+      background: rgba(217, 72, 59, 0.2);
+      border-color: var(--crimson);
+    }
+
+    .dt-btn.both-choice {
+      border-color: rgba(104, 184, 164, 0.55);
+      color: var(--crt);
+    }
+
+    .dt-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      min-height: 20px;
+    }
+
+    /* ============================================================
+       INTERPRETIVE NARRATION SUBTITLES (LOWER THIRD)
+       ============================================================ */
+    .narration-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 76px;
+      transform: translateX(-50%);
+      z-index: 22;
+      width: min(840px, 92vw);
+      text-align: center;
+      pointer-events: none;
+      padding: 12px 18px;
+      background: radial-gradient(ellipse at center, rgba(8, 10, 12, 0.82) 0%, rgba(8, 10, 12, 0) 80%);
+      transition: opacity 0.6s ease;
+    }
+
+    .narration-dock.hidden-captions {
+      opacity: 0;
+    }
+
+    .narr-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 6px;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    .narr-tag.visible {
+      opacity: 0.9;
+    }
+
+    .narr-text {
+      font-size: clamp(18px, 2.3vw, 24px);
+      line-height: 1.4;
+      color: var(--ink);
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .narr-text.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .narr-text em {
+      color: var(--amber);
+      font-style: italic;
+    }
+
+    .narr-text.party-voice em {
+      color: var(--crimson);
+    }
+
+    .narr-text.crt-voice em {
+      color: var(--crt);
+    }
+
+    /* ============================================================
+       MINIMAL BOTTOM CONTROL BAR
+       ============================================================ */
+    .control-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 28;
+      padding: 12px 22px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: linear-gradient(to top, rgba(6, 8, 10, 0.95) 0%, rgba(6, 8, 10, 0) 100%);
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      padding: 7px 11px;
+      background: rgba(14, 17, 20, 0.8);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .ctrl-btn:hover {
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .ctrl-btn.active {
+      color: var(--amber);
+      border-color: rgba(226, 169, 84, 0.55);
+      background: rgba(226, 169, 84, 0.08);
+    }
+
+    .phase-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 6px 11px;
+      background: rgba(255, 255, 255, 0.03);
+      color: rgba(237, 232, 220, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .phase-btn:hover {
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .phase-btn.current {
+      color: #FFFFFF;
+      border-color: var(--crimson);
+      background: rgba(217, 72, 59, 0.16);
+    }
+
+    @media (max-width: 780px) {
+      .records-desk {
+        grid-template-columns: 1fr;
+      }
+      .memory-hole-slot {
+        width: 100%;
+        height: 92px;
+        flex-direction: row;
+        justify-content: space-between;
+      }
+      .stage-ui {
+        padding: 74px 14px 210px;
+      }
+      .narration-dock {
+        bottom: 104px;
+      }
+      .control-bar {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Generative Canvas (Telescreen Aperture, Surveillance Gaze, Incinerator Ash, Acoustic Spectrum) -->
+  <canvas id="stage"></canvas>
+  <div class="scanlines" id="scanlines"></div>
+
+  <!-- Opening Theatre Curtain -->
+  <div class="curtain" id="curtain">
+    <div class="curtain-kicker">Interactive Multisensory Interpretation &middot; George Orwell (1949)</div>
+    <h1>1984</h1>
+    <div class="curtain-sub">How power captures reality—not merely by punishing rebellion, but by shrinking the tools of thought itself.</div>
+    <div class="curtain-brief">
+      Experience Orwell’s four interlocking mechanisms firsthand:<br />
+      <strong>I. Surveillance</strong> (write in a private alcove under the Telescreen) &middot;
+      <strong>II. Newspeak</strong> (watch vocabulary and music compress) &middot;
+      <strong>III. The Memory Hole</strong> (incinerate and rewrite history) &middot;
+      <strong>IV. Doublethink</strong> (confront 2 + 2 = ?).
+    </div>
+    <button class="enter-btn" id="btnEnter">Enter Victory Mansions</button>
+  </div>
+
+  <!-- Top Conceptual Telemetry HUD -->
+  <header class="top-hud">
+    <div class="hud-col">
+      <span class="hud-label">Range of Expressible Thought</span>
+      <span class="hud-val" id="hudLexicon">100% · Unabridged English</span>
+    </div>
+
+    <div class="telescreen-badge" id="telescreenBadge">
+      <span class="telescreen-dot"></span>
+      <span id="telescreenStatus">Telescreen · Ambient</span>
+    </div>
+
+    <div class="hud-col" style="align-items:flex-end; text-align:right;">
+      <span class="hud-label">Official Archival Certainty</span>
+      <span class="hud-val crt" id="hudHistory">100% · Revision 0</span>
+    </div>
+  </header>
+
+  <!-- Central Interactive Movements -->
+  <main class="stage-ui">
+
+    <!-- MOVEMENT I: WINSTON'S DIARY & SURVEILLANCE -->
+    <section class="movement-panel active" id="panel0">
+      <div class="diary-sheet" id="diarySheet">
+        <div class="diary-date">
+          <span>April 4th, 1984 &middot; Shallow Alcove</span>
+          <span id="diarySecurity">Private Space</span>
+        </div>
+        <div class="diary-prompt" id="diaryPrompt">
+          Write a private thought—or choose one below—before the Telescreen shifts its focus.
+        </div>
+        <div class="diary-input-wrap">
+          <input
+            type="text"
+            id="diaryInput"
+            class="diary-input"
+            placeholder="Type any word like freedom, truth, rebel, love..."
+            autocomplete="off"
+          />
+          <button class="ctrl-btn active" id="btnCommitThought">Inscribe</button>
+        </div>
+        <div class="diary-suggestions" id="diarySuggestions">
+          <button class="thought-chip" data-text="Freedom is the freedom to say that two plus two make four.">“Freedom is 2 + 2 = 4”</button>
+          <button class="thought-chip" data-text="I remember a world before the Party.">“I remember before the Party”</button>
+          <button class="thought-chip" data-text="This war is unjust and endless.">“This war is unjust”</button>
+          <button class="thought-chip" data-text="I want solitude and dignity.">“Solitude and dignity”</button>
+        </div>
+        <div class="diary-output" id="diaryOutput"></div>
+      </div>
+    </section>
+
+    <!-- MOVEMENT II: NEWSPEAK LEXICON COLLAPSE -->
+    <section class="movement-panel" id="panel1">
+      <div class="lexicon-header">
+        <div class="hud-label" style="margin-bottom:6px;">Click Any Word to Try to Preserve It — Watch the 11th Edition Compress It</div>
+        <div class="lexicon-meter-wrap">
+          <div class="lexicon-meter-bar" id="lexiconMeterBar"></div>
+        </div>
+      </div>
+
+      <div class="word-constellation" id="wordConstellation"></div>
+
+      <div class="newspeak-actions">
+        <button class="ctrl-btn active" id="btnPruneBatch">Publish Next Newspeak Edition</button>
+        <button class="ctrl-btn" id="btnRestoreLexicon">Restore Oldspeak</button>
+      </div>
+    </section>
+
+    <!-- MOVEMENT III: THE MEMORY HOLE -->
+    <section class="movement-panel" id="panel2">
+      <div class="records-desk">
+        <div class="slip-stack" id="slipStack"></div>
+        <div class="memory-hole-slot" id="memoryHoleSlot">
+          <div class="slot-slit"></div>
+          <div class="slot-label">Memory Hole</div>
+          <div class="slot-count" id="slotCount">0 Facts Incinerated</div>
+          <div style="font-family:var(--font-mono); font-size:9px; color:rgba(237,232,220,0.4); line-height:1.5;">
+            Click any archive slip to drop the past into the furnace.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOVEMENT IV: DOUBLETHINK (2 + 2 = ?) -->
+    <section class="movement-panel" id="panel3">
+      <div class="doublethink-box">
+        <div class="hud-label">Ministry of Love &middot; Final Question of Reality</div>
+        <div class="equation-display" id="equationDisplay">
+          <span>2</span>
+          <span>+</span>
+          <span>2</span>
+          <span>=</span>
+          <span class="equation-result" id="equationResult">?</span>
+        </div>
+        <div class="dt-choices">
+          <button class="dt-btn" id="btnAssert4">Insist on 4 (Objective Truth)</button>
+          <button class="dt-btn party-choice" id="btnAssert5">Accept 5 (Surrender)</button>
+          <button class="dt-btn both-choice" id="btnAssertBoth">Hold Both at Once (Doublethink)</button>
+        </div>
+        <div class="dt-status" id="dtStatus">Choose what you see with your own eyes.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Interpretive Spoken Narration Captions -->
+  <section class="narration-dock" id="narrationDock" aria-live="polite">
+    <div class="narr-tag" id="narrTag"></div>
+    <div class="narr-text" id="narrText"></div>
+  </section>
+
+  <!-- Bottom Minimal Control Bar -->
+  <footer class="control-bar">
+    <nav class="ctrl-group" aria-label="Movements">
+      <button class="phase-btn current" data-phase="0">I. Diary</button>
+      <button class="phase-btn" data-phase="1">II. Newspeak</button>
+      <button class="phase-btn" data-phase="2">III. Memory Hole</button>
+      <button class="phase-btn" data-phase="3">IV. Doublethink</button>
+    </nav>
+
+    <div class="ctrl-group">
+      <button class="ctrl-btn active" id="btnVoice">Narrator: On</button>
+      <button class="ctrl-btn active" id="btnScore">Sound: On</button>
+      <button class="ctrl-btn active" id="btnCaptions">Text: On</button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         1. CONCEPTUAL DATA & INTERPRETIVE NARRATION SCRIPT
+         ===================================================================== */
+      const MOVEMENTS = [
+        {
+          id: 0,
+          tag: 'Movement I · Surveillance & The Private Self',
+          tone: 'human',
+          speech:
+            'In nineteen eighty-four, totalitarian power begins by abolishing solitude. Winston hides in a shallow alcove to write a diary, because even a private sentence is rebellion. Try typing or choosing a thought below—and notice how the Telescreen reacts the moment your language turns independent.',
+          caption:
+            'Power begins by abolishing solitude: <em>writing a single private sentence is already rebellion.</em> Try inscribing a thought—and watch the Telescreen respond.'
+        },
+        {
+          id: 1,
+          tag: 'Movement II · Newspeak & Linguistic Compression',
+          tone: 'human',
+          speech:
+            'Orwell’s deepest insight isn’t censorship—it is vocabulary destruction. In Newspeak, the Party does not merely ban dissenting ideas; it eliminates the words needed to think them. Click the words on screen, or publish the next edition, and listen as both the language and the music narrow into a single sterile tone.',
+          caption:
+            'Orwell’s deepest insight: <em>if you destroy the words needed for dissent, dissent becomes literally unthinkable.</em> Click words to watch both language and music compress.'
+        },
+        {
+          id: 2,
+          tag: 'Movement III · The Memory Hole & Mutable History',
+          tone: 'crt',
+          speech:
+            'Who controls the past controls the future. In the Ministry of Truth, inconvenient records are dropped into pneumatic furnaces called Memory Holes, and replaced instantaneously. Click any dispatch on the desk to incinerate it—and watch how official certainty stays at one hundred percent even as the facts reverse completely.',
+          caption:
+            '<em>“Who controls the past controls the future.”</em> Click any archive slip to drop it into the Memory Hole—watch history reverse while official certainty stays 100%.'
+        },
+        {
+          id: 3,
+          tag: 'Movement IV · Doublethink & Objective Reality',
+          tone: 'party',
+          speech:
+            'If language is narrowed and memory is erased, only one anchor remains: the evidence of your own eyes. Two plus two equals four. Test all three responses below. Feel the acoustic pressure of insisting on four, the eerie relief of surrendering to five, and the fractured split of Doublethink—holding two contradictory truths simultaneously.',
+          caption:
+            'When language and memory fail, only perception remains: <em>2 + 2 = 4.</em> Test insisting on 4, surrendering to 5, or holding both at once in <em>Doublethink</em>.'
+        }
+      ];
+
+      // Newspeak Lexicon: Rich human vocabulary -> compressed Party blocks
+      const LEXICON_DATA = [
+        { word: 'freedom', newspeak: 'CRIMETHINK', mode: 'replace' },
+        { word: 'dissent', newspeak: 'CRIMETHINK', mode: 'replace' },
+        { word: 'justice', newspeak: 'GOODTHINK', mode: 'replace' },
+        { word: 'tyranny', newspeak: 'UNGOOD', mode: 'replace' },
+        { word: 'radiant', newspeak: 'PLUSGOOD', mode: 'replace' },
+        { word: 'splendid', newspeak: 'DOUBLEPLUSGOOD', mode: 'replace' },
+        { word: 'horrible', newspeak: 'DOUBLEPLUSUNGOOD', mode: 'replace' },
+        { word: 'solitude', newspeak: 'OWNLIFE', mode: 'replace' },
+        { word: 'memory', newspeak: 'VAPORIZED', mode: 'vaporize' },
+        { word: 'nuance', newspeak: 'VAPORIZED', mode: 'vaporize' },
+        { word: 'conscience', newspeak: 'VAPORIZED', mode: 'vaporize' },
+        { word: 'dignity', newspeak: 'VAPORIZED', mode: 'vaporize' },
+        { word: 'grief', newspeak: 'UNGOOD', mode: 'replace' },
+        { word: 'rebellion', newspeak: 'CRIMETHINK', mode: 'replace' },
+        { word: 'honesty', newspeak: 'VAPORIZED', mode: 'vaporize' },
+        { word: 'tenderness', newspeak: 'VAPORIZED', mode: 'vaporize' }
+      ];
+
+      // Memory Hole Historical Slips (Flip endlessly to prove mutability of the past)
+      const ARCHIVE_SLIPS = [
+        {
+          id: 0,
+          doc: 'TIMES · FRONT PAGE · FOREIGN DESK',
+          revisions: [
+            'Oceania is at war with <strong>Eurasia</strong>, and has always been allied with <strong>Eastasia</strong>.',
+            'Oceania is at war with <strong>Eastasia</strong>. Oceania has <em>always</em> been at war with <strong>Eastasia</strong>.',
+            'Oceania is at war with <strong>Eurasia</strong>. Any memory of peace with Eurasia is a <em>hallucination</em>.'
+          ],
+          rev: 0
+        },
+        {
+          id: 1,
+          doc: 'MINISTRY OF PLENTY · RATION BULLETIN',
+          revisions: [
+            'Weekly chocolate ration announced to be <strong>reduced from 30 grams to 20 grams</strong>.',
+            'Victory! Weekly chocolate ration has been <strong>RAISED to 20 grams</strong>. Citizens cheer in the streets.',
+            'Ministry of Plenty confirms record abundance: <strong>15 grams</strong> represents a <em>doubleplusgood increase</em>.'
+          ],
+          rev: 0
+        },
+        {
+          id: 2,
+          doc: 'PARTY ARCHIVE · PHOTOGRAPH #104',
+          revisions: [
+            'Comrade Withers commended for valor alongside <strong>Big Brother</strong> in 1979.',
+            'Comrade Withers is an <strong>unperson</strong>. He does not exist; he <em>never existed</em>.',
+            'Archive #104 depicts <strong>Comrade Ogilvy</strong>—a model hero invented this morning.'
+          ],
+          rev: 0
+        }
+      ];
+
+      // Forbidden words map for Winston's Diary live auto-redaction
+      const FORBIDDEN_MAP = {
+        freedom: 'CRIMETHINK',
+        liberty: 'CRIMETHINK',
+        rebel: 'THOUGHTCRIME',
+        rebellion: 'THOUGHTCRIME',
+        truth: 'PARTY-TRUTH',
+        unjust: 'UNGOOD',
+        war: 'PEACE',
+        peace: 'WAR',
+        remember: 'DOUBLETHINK',
+        memory: '[MEMORY HOLE]',
+        solitude: 'OWNLIFE',
+        dignity: '[OBSOLETE]',
+        love: 'LOYALTY',
+        hate: 'TWO MINUTES HATE',
+        four: 'FIVE'
+      };
+
+      /* =====================================================================
+         2. APPLICATION STATE
+         ===================================================================== */
+      let started = false;
+      let currentPhase = 0;
+      let voiceOn = true;
+      let scoreOn = true;
+      let captionsOn = true;
+
+      // Conceptual state metrics driving audio + visual stage
+      let lexiconRemaining = 1.0; // 1.0 (rich English) -> 0.0 (pure Newspeak)
+      let prunedSet = new Set();
+      let totalIncinerated = 0;
+      let surveillanceLevel = 0.2; // 0.0 -> 1.0
+      let targetSurveillance = 0.2;
+      let doublethinkState = 'none'; // 'none' | 'four' | 'five' | 'both'
+      let strainPressure = 0.0;      // 0 -> 1 when insisting on 2+2=4
+      let hollowCalm = 0.0;          // 0 -> 1 when surrendering to 2+2=5
+      let incineratorFlash = 0.0;    // decays after dropping slip into Memory Hole
+
+      let pointerX = 0.5;
+      let pointerY = 0.5;
+      let smoothX = 0.5;
+      let smoothY = 0.5;
+
+      /* =====================================================================
+         3. GENERATIVE WEB AUDIO ENGINE
+         (Harmonic richness compresses as Newspeak shrinks vocabulary;
+          Pneumatic whoosh for Memory Hole; Fluorescent hum & tension for 2+2=?)
+         ===================================================================== */
+      let audioCtx = null;
+      let masterGain = null;
+      let humOsc = null;
+      let humGain = null;
+      let tensionOsc = null;
+      let tensionGain = null;
+      let melodyTimer = null;
+      let noteStep = 0;
+
+      // Rich human modal scale (D Dorian / melancholic piano-like tones)
+      const HUMAN_NOTES = [293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33];
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = scoreOn ? 0.65 : 0.0;
+        masterGain.connect(audioCtx.destination);
+
+        // 1. Ministry Fluorescent 50Hz/100Hz Bureaucratic Hum (grows louder as language shrinks)
+        humGain = audioCtx.createGain();
+        humGain.gain.value = 0.025;
+
+        const humFilter = audioCtx.createBiquadFilter();
+        humFilter.type = 'lowpass';
+        humFilter.frequency.value = 260;
+
+        humOsc = audioCtx.createOscillator();
+        humOsc.type = 'sawtooth';
+        humOsc.frequency.value = 55.0; // Cold institutional A1 hum
+
+        humOsc.connect(humFilter);
+        humFilter.connect(humGain);
+        humGain.connect(masterGain);
+        humOsc.start();
+
+        // 2. Room 101 / Objective-Truth Resistance Tension Drone
+        tensionGain = audioCtx.createGain();
+        tensionGain.gain.value = 0.0;
+
+        tensionOsc = audioCtx.createOscillator();
+        tensionOsc.type = 'triangle';
+        tensionOsc.frequency.value = 116.54; // Dissonant Bb2 against A1 hum
+
+        tensionOsc.connect(tensionGain);
+        tensionGain.connect(masterGain);
+        tensionOsc.start();
+
+        scheduleLexiconTone();
+      }
+
+      // Acoustic mirror of Newspeak: as lexiconRemaining drops, available musical notes shrink to ONE sterile pitch!
+      function scheduleLexiconTone() {
+        if (melodyTimer) clearTimeout(melodyTimer);
+        if (audioCtx && scoreOn && started) {
+          const now = audioCtx.currentTime;
+          // Number of allowed pitches scales directly with lexiconRemaining!
+          const allowedCount = Math.max(1, Math.ceil(lexiconRemaining * HUMAN_NOTES.length));
+          const freq = HUMAN_NOTES[noteStep % allowedCount];
+          noteStep++;
+
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+
+          // Warm sine when vocabulary is rich -> sterile square/buzzing pulse when compressed
+          osc.type = lexiconRemaining > 0.45 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(hollowCalm > 0.5 ? 220 : freq, now);
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 350 + lexiconRemaining * 1600;
+
+          const dur = 0.55 + lexiconRemaining * 1.9;
+          const amp = (0.075 + lexiconRemaining * 0.05) * (1 - strainPressure * 0.65);
+
+          g.gain.setValueAtTime(0.0006, now);
+          g.gain.linearRampToValueAtTime(amp, now + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        }
+        const intervalMs = 1550 - (1 - lexiconRemaining) * 650;
+        melodyTimer = setTimeout(scheduleLexiconTone, intervalMs);
+      }
+
+      // Mechanical stamp / redaction click
+      function playRedactClick() {
+        if (!audioCtx || !scoreOn) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      // Pneumatic Memory Hole Vacuum Whoosh + Incinerator Hiss
+      function playMemoryHoleWhoosh() {
+        if (!audioCtx || !scoreOn) return;
+        const now = audioCtx.currentTime;
+        const dur = 0.85;
+        const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+        const out = buf.getChannelData(0);
+        for (let i = 0; i < out.length; i++) {
+          out[i] = (Math.random() * 2 - 1) * Math.sin((i / out.length) * Math.PI);
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.value = 3.2;
+        filter.frequency.setValueAtTime(1400, now);
+        filter.frequency.exponentialRampToValueAtTime(190, now + dur);
+
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.01, now);
+        g.gain.linearRampToValueAtTime(0.32, now + 0.14);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(masterGain);
+        src.start(now);
+      }
+
+      // Hollow Party Chord when surrendering to 2+2=5
+      function playHollowSurrender() {
+        if (!audioCtx || !scoreOn) return;
+        const now = audioCtx.currentTime;
+        [220, 330, 440].forEach((f) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.08, now + 0.4);
+          g.gain.exponentialRampToValueAtTime(0.0006, now + 3.2);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 3.3);
+        });
+      }
+
+      function updateAudioEngine() {
+        if (!audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+        masterGain.gain.setTargetAtTime(scoreOn ? 0.65 : 0.0, now, 0.2);
+
+        if (humGain) {
+          const humLevel = 0.02 + (1 - lexiconRemaining) * 0.10 + surveillanceLevel * 0.04;
+          humGain.gain.setTargetAtTime(humLevel * (1 - hollowCalm * 0.5), now, 0.3);
+        }
+
+        if (tensionGain) {
+          tensionGain.gain.setTargetAtTime(strainPressure * 0.16, now, 0.2);
+        }
+      }
+
+      /* =====================================================================
+         4. REACTIVE TTS NARRATION ENGINE (HUMAN INTERPRETER + PARTY INTERJECT)
+         ===================================================================== */
+      let voices = [];
+      function loadVoices() {
+        if (!('speechSynthesis' in window)) return;
+        voices = window.speechSynthesis.getVoices() || [];
+      }
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      function pickVoice(isParty) {
+        if (!voices.length) loadVoices();
+        const en = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
+        if (!en.length) return null;
+        const ranked = [...en].sort((a, b) => {
+          const s = (v) => (/natural|neural|google|samantha|daniel|karen|serena|arthur/i.test(v.name) ? 3 : 0);
+          return s(b) - s(a);
+        });
+        if (isParty && ranked.length > 1) return ranked[1];
+        return ranked[0];
+      }
+
+      const narrTagEl = document.getElementById('narrTag');
+      const narrTextEl = document.getElementById('narrText');
+
+      function speakInsight(tag, captionHtml, spokenText, tone = 'human', isPartyVoice = false) {
+        narrTagEl.textContent = tag;
+        narrTagEl.style.color =
+          tone === 'party' ? 'var(--crimson)' :
+          tone === 'crt' ? 'var(--crt)' : 'var(--amber)';
+        narrTagEl.classList.add('visible');
+
+        narrTextEl.className = `narr-text ${tone === 'party' ? 'party-voice' : (tone === 'crt' ? 'crt-voice' : '')}`;
+        narrTextEl.classList.remove('visible');
+        setTimeout(() => {
+          narrTextEl.innerHTML = captionHtml;
+          narrTextEl.classList.add('visible');
+        }, 90);
+
+        if (!voiceOn || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(spokenText);
+        u.lang = 'en-US';
+        const v = pickVoice(isPartyVoice);
+        if (v) u.voice = v;
+        u.rate = isPartyVoice ? 1.02 : 0.92;
+        u.pitch = isPartyVoice ? 0.80 : 0.96;
+        u.volume = 0.96;
+        window.speechSynthesis.speak(u);
+      }
+
+      /* =====================================================================
+         5. MOVEMENT I LOGIC — WINSTON'S DIARY & TELESCREEN INTERCEPTION
+         ===================================================================== */
+      const diaryInput = document.getElementById('diaryInput');
+      const diaryOutput = document.getElementById('diaryOutput');
+      const diarySheet = document.getElementById('diarySheet');
+      const diarySecurity = document.getElementById('diarySecurity');
+      const telescreenBadge = document.getElementById('telescreenBadge');
+      const telescreenStatus = document.getElementById('telescreenStatus');
+      let diaryTriggers = 0;
+
+      function triggerTelescreenAlert(message) {
+        targetSurveillance = 0.95;
+        telescreenBadge.classList.add('watching');
+        telescreenStatus.textContent = message || 'Telescreen · Thoughtcrime Detected';
+        diarySheet.classList.add('watched');
+        diarySecurity.textContent = 'OBSERVED';
+        diarySecurity.style.color = 'var(--crimson)';
+      }
+
+      function relaxTelescreen() {
+        targetSurveillance = 0.25;
+        telescreenBadge.classList.remove('watching');
+        telescreenStatus.textContent = 'Telescreen · Ambient';
+        diarySheet.classList.remove('watched');
+        diarySecurity.textContent = 'Shallow Alcove';
+        diarySecurity.style.color = 'var(--amber)';
+      }
+
+      function processDiaryEntry(rawText) {
+        const clean = rawText.trim();
+        if (!clean) return;
+        diaryTriggers++;
+        playRedactClick();
+
+        let flaggedCount = 0;
+        const transformed = clean.split(/\b/).map((token) => {
+          const low = token.toLowerCase();
+          if (FORBIDDEN_MAP[low]) {
+            flaggedCount++;
+            return FORBIDDEN_MAP[low];
+          }
+          return token;
+        }).join('');
+
+        if (flaggedCount > 0) {
+          triggerTelescreenAlert('Telescreen · Lexical Deviation');
+          diaryOutput.textContent = `MINISTRY INTERCEPT → "${transformed}"`;
+          speakInsight(
+            'Surveillance Internalized · Thoughtcrime',
+            `Notice what happened: you did not need to break a law—<em>even writing an unapproved concept triggers correction.</em> Notice how the Telescreen never tells you when it is watching, so you begin policing yourself.`,
+            'Notice what happened. You did not need to act or protest—even writing an unapproved word triggers correction. Because you never know the exact second the Telescreen is watching, surveillance turns your own mind into its jailer.',
+            'party',
+            false
+          );
+        } else {
+          triggerTelescreenAlert('Telescreen · Recording Ownlife');
+          diaryOutput.textContent = `LOGGED AS OWNLIFE (INDIVIDUALISM): "${clean}"`;
+          speakInsight(
+            'Ownlife · The Crime of Privacy',
+            `Even an ordinary private sentence is flagged as <em>ownlife</em>—individualism. In 1984, privacy itself is treated as treason.`,
+            'Even an ordinary private sentence is logged as ownlife—eccentric individualism. In nineteen eighty-four, privacy itself is treated as treason.',
+            'human',
+            false
+          );
+        }
+      }
+
+      document.getElementById('btnCommitThought').addEventListener('click', () => {
+        processDiaryEntry(diaryInput.value);
+      });
+
+      diaryInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          processDiaryEntry(diaryInput.value);
+        }
+      });
+
+      document.querySelectorAll('.thought-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const text = chip.dataset.text;
+          diaryInput.value = text;
+          chip.classList.add('flagged');
+          processDiaryEntry(text);
+        });
+      });
+
+      /* =====================================================================
+         6. MOVEMENT II LOGIC — NEWSPEAK LEXICON COLLAPSE
+         ===================================================================== */
+      const constellationEl = document.getElementById('wordConstellation');
+      const lexiconMeterBar = document.getElementById('lexiconMeterBar');
+      const hudLexicon = document.getElementById('hudLexicon');
+      let newspeakSpokenMid = false;
+      let newspeakSpokenEnd = false;
+
+      function buildLexicon() {
+        constellationEl.innerHTML = '';
+        LEXICON_DATA.forEach((item, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'lex-word';
+          btn.textContent = item.word;
+          btn.dataset.idx = idx;
+          btn.addEventListener('click', () => pruneWord(idx, btn, true));
+          constellationEl.appendChild(btn);
+        });
+        updateLexiconHud();
+      }
+
+      function updateLexiconHud() {
+        lexiconRemaining = Math.max(0, (LEXICON_DATA.length - prunedSet.size) / LEXICON_DATA.length);
+        const pct = Math.round(lexiconRemaining * 100);
+        lexiconMeterBar.style.width = `${pct}%`;
+
+        if (pct > 65) {
+          hudLexicon.textContent = `${pct}% · Unabridged English`;
+          hudLexicon.className = 'hud-val';
+        } else if (pct > 20) {
+          hudLexicon.textContent = `${pct}% · 10th Edition Newspeak`;
+          hudLexicon.className = 'hud-val';
+        } else {
+          hudLexicon.textContent = `${pct}% · 11th Edition (Thought Narrowed)`;
+          hudLexicon.className = 'hud-val alert';
+        }
+
+        // Visually squeeze the container width as language shrinks
+        const maxW = 380 + lexiconRemaining * 380;
+        constellationEl.style.maxWidth = `${maxW}px`;
+      }
+
+      function pruneWord(idx, el, speakIfMilestone) {
+        if (prunedSet.has(idx)) return;
+        prunedSet.add(idx);
+        playRedactClick();
+
+        const item = LEXICON_DATA[idx];
+        el.classList.add('pruned');
+        if (item.mode === 'vaporize') {
+          el.textContent = item.word;
+          el.classList.add('vaporized');
+        } else {
+          el.textContent = item.newspeak;
+        }
+
+        updateLexiconHud();
+
+        if (speakIfMilestone) {
+          if (!newspeakSpokenMid && prunedSet.size >= 5) {
+            newspeakSpokenMid = true;
+            speakInsight(
+              'Syme’s Principle · Destroying Shades of Meaning',
+              `Listen to the music narrowing alongside the words. Why keep <em>radiant</em>, <em>splendid</em>, and <em>tender</em> when <em>plusgood</em> covers them all? Without nuance, complex moral thought dissolves.`,
+              'Listen to the music narrowing alongside the words. As Syme explains in the novel, why keep words like radiant, justice, or grief when plusgood and ungood replace them? Without shades of meaning, moral thought dissolves.',
+              'human'
+            );
+          } else if (!newspeakSpokenEnd && prunedSet.size >= LEXICON_DATA.length - 2) {
+            newspeakSpokenEnd = true;
+            triggerTelescreenAlert('Newspeak · 11th Edition Complete');
+            speakInsight(
+              'Language Complete · Thoughtcrime Impossible',
+              `Almost every human nuance is gone—and the soundtrack has collapsed to a <em>single sterile note</em>. This is Orwell’s warning: political language is designed to make heresy impossible to articulate.`,
+              'Almost every nuance is gone, and the soundtrack has collapsed into a single sterile note. This is Orwell’s warning: when vocabulary is destroyed, heresy becomes impossible to formulate in the first place.',
+              'party'
+            );
+          }
+        }
+      }
+
+      document.getElementById('btnPruneBatch').addEventListener('click', () => {
+        const unpruned = Array.from(constellationEl.querySelectorAll('.lex-word:not(.pruned)'));
+        const batch = unpruned.slice(0, 4);
+        batch.forEach((btn, i) => {
+          setTimeout(() => {
+            pruneWord(Number(btn.dataset.idx), btn, i === batch.length - 1);
+          }, i * 110);
+        });
+      });
+
+      document.getElementById('btnRestoreLexicon').addEventListener('click', () => {
+        prunedSet.clear();
+        newspeakSpokenMid = false;
+        newspeakSpokenEnd = false;
+        relaxTelescreen();
+        buildLexicon();
+        speakInsight(
+          'Oldspeak Restored · Acoustic Space Reopens',
+          `Notice how the harmonic intervals and visual space open back up the instant full human vocabulary returns.`,
+          'Listen to how the musical intervals open back up the instant full human vocabulary returns.',
+          'human'
+        );
+      });
+
+      /* =====================================================================
+         7. MOVEMENT III LOGIC — THE MEMORY HOLE
+         ===================================================================== */
+      const slipStackEl = document.getElementById('slipStack');
+      const memoryHoleSlot = document.getElementById('memoryHoleSlot');
+      const slotCountEl = document.getElementById('slotCount');
+      const hudHistoryEl = document.getElementById('hudHistory');
+
+      function renderSlips() {
+        slipStackEl.innerHTML = '';
+        ARCHIVE_SLIPS.forEach((slip) => {
+          const card = document.createElement('div');
+          card.className = `archive-slip ${slip.rev > 0 ? 'rectified' : ''}`;
+          card.innerHTML = `
+            <div class="slip-meta">
+              <span>${slip.doc}</span>
+              <span>${slip.rev === 0 ? 'ORIGINAL RECORD' : `RECTIFIED · REV ${slip.rev}`}</span>
+            </div>
+            <div class="slip-text">${slip.revisions[slip.rev % slip.revisions.length]}</div>
+          `;
+          card.addEventListener('click', () => incinerateSlip(slip, card));
+          slipStackEl.appendChild(card);
+        });
+      }
+
+      function incinerateSlip(slip, cardEl) {
+        if (cardEl.classList.contains('incinerating')) return;
+        cardEl.classList.add('incinerating');
+        memoryHoleSlot.classList.add('burning');
+        incineratorFlash = 1.0;
+        playMemoryHoleWhoosh();
+
+        setTimeout(() => {
+          slip.rev++;
+          totalIncinerated++;
+          slotCountEl.textContent = `${totalIncinerated} Fact${totalIncinerated === 1 ? '' : 's'} Incinerated`;
+          hudHistoryEl.textContent = `100% · Revision ${totalIncinerated}`;
+          memoryHoleSlot.classList.remove('burning');
+          renderSlips();
+
+          if (totalIncinerated === 1) {
+            speakInsight(
+              'The Mutable Past · Rectification',
+              `The old record is ash—and the new version claims it was <em>always</em> true. When no external record survives, human memory is left isolated and easily doubted.`,
+              'The old record is ash, and the new headline claims it was always true. Orwell shows that when every external record is altered, private memory has nothing left to stand on.',
+              'crt'
+            );
+          } else if (totalIncinerated === 3) {
+            speakInsight(
+              '100% Certainty Across Contradictions',
+              `Look at the top-right meter: <em>100% Official Certainty</em> across three contradictory rewrites. Power does not need consistency—it only needs control over the archive.`,
+              'Look at the archival certainty meter at the top right: still one hundred percent, even though every fact has reversed. Totalitarian power does not need consistency; it only needs a monopoly over the archive.',
+              'crt'
+            );
+          }
+        }, 420);
+      }
+
+      /* =====================================================================
+         8. MOVEMENT IV LOGIC — DOUBLETHINK (2 + 2 = ?)
+         ===================================================================== */
+      const eqResultEl = document.getElementById('equationResult');
+      const dtStatusEl = document.getElementById('dtStatus');
+      let splitTimer = null;
+
+      function clearSplitTimer() {
+        if (splitTimer) {
+          clearInterval(splitTimer);
+          splitTimer = null;
+        }
+      }
+
+      document.getElementById('btnAssert4').addEventListener('click', () => {
+        clearSplitTimer();
+        doublethinkState = 'four';
+        strainPressure = 1.0;
+        hollowCalm = 0.0;
+        triggerTelescreenAlert('Room 101 · Defiance Detected');
+        playRedactClick();
+
+        eqResultEl.textContent = '4';
+        eqResultEl.className = 'equation-result strain';
+        dtStatusEl.textContent = 'You hold onto objective reality — feel the pressure intensify.';
+        dtStatusEl.style.color = 'var(--crimson)';
+
+        speakInsight(
+          'Objective Truth Under Coercion',
+          `You insist on <em>4</em>—and immediately the room hums with dissonance and pressure. For Orwell, sanity is not statistical; insisting that two plus two make four is the final defense of human freedom.`,
+          'You insist on four, and the room tightens with harsh dissonance. For Orwell, sanity is not decided by a majority. Insisting that two plus two make four is the last fortress of an independent mind.',
+          'party'
+        );
+      });
+
+      document.getElementById('btnAssert5').addEventListener('click', () => {
+        clearSplitTimer();
+        doublethinkState = 'five';
+        strainPressure = 0.0;
+        hollowCalm = 1.0;
+        relaxTelescreen();
+        playHollowSurrender();
+
+        eqResultEl.textContent = '5';
+        eqResultEl.className = 'equation-result surrender';
+        dtStatusEl.textContent = 'The noise stops. An eerie, hollow peace settles over the room.';
+        dtStatusEl.style.color = 'var(--crt)';
+
+        speakInsight(
+          'The Chilling Relief of Surrender',
+          `Listen to how suddenly the harsh pressure stops. That eerie calm is the most frightening moment of <em>1984</em>: the Party doesn’t want reluctant obedience—it wants you to feel <em>relief</em> when you finally love Big Brother.`,
+          'Listen to how suddenly the harsh noise stops. That eerie calm is the most chilling insight of nineteen eighty-four: the Party does not merely want obedience; it wants you to feel genuine relief when you surrender reality.',
+          'crt'
+        );
+      });
+
+      document.getElementById('btnAssertBoth').addEventListener('click', () => {
+        clearSplitTimer();
+        doublethinkState = 'both';
+        strainPressure = 0.35;
+        hollowCalm = 0.35;
+        triggerTelescreenAlert('Doublethink · Active Split');
+        playRedactClick();
+
+        let toggle = true;
+        eqResultEl.className = 'equation-result';
+        eqResultEl.textContent = '4 / 5';
+        splitTimer = setInterval(() => {
+          toggle = !toggle;
+          eqResultEl.textContent = toggle ? '4' : '5';
+          eqResultEl.style.color = toggle ? 'var(--amber)' : 'var(--crt)';
+        }, 480);
+
+        dtStatusEl.textContent = 'DOUBLETHINK: Know it is 4, genuinely believe it is 5, and forget the trick.';
+        dtStatusEl.style.color = 'var(--amber)';
+
+        speakInsight(
+          'Doublethink · The Engine of the Novel',
+          `This oscillation is <em>Doublethink</em>: holding two contradictory beliefs simultaneously and accepting both—using conscious deception while retaining the firmness of purpose that goes with complete honesty.`,
+          'Watch the answer flicker between four and five. This is Doublethink: the power of holding two contradictory beliefs in your mind simultaneously, and accepting both of them—lying to yourself, and then erasing the memory that you lied.',
+          'human'
+        );
+      });
+
+      /* =====================================================================
+         9. GENERATIVE CANVAS — SURVEILLANCE APERTURE, SPECTRUM & ASH
+         ===================================================================== */
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const embers = [];
+      function initEmbers() {
+        embers.length = 0;
+        for (let i = 0; i < 45; i++) {
+          embers.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: 0.8 + Math.random() * 2.2,
+            vy: -12 - Math.random() * 26,
+            vx: (Math.random() - 0.5) * 14,
+            alpha: 0.08 + Math.random() * 0.25
+          });
+        }
+      }
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!embers.length) initEmbers();
+      }
+
+      let t = 0;
+      let prevTs = performance.now();
+
+      function render(ts) {
+        const dt = Math.min(0.05, (ts - prevTs) / 1000);
+        prevTs = ts;
+        t += dt;
+
+        smoothX += (pointerX - smoothX) * Math.min(1, dt * 3.5);
+        smoothY += (pointerY - smoothY) * Math.min(1, dt * 3.5);
+        surveillanceLevel += (targetSurveillance - surveillanceLevel) * Math.min(1, dt * 2.5);
+        incineratorFlash = Math.max(0, incineratorFlash - dt * 1.4);
+
+        updateAudioEngine();
+
+        // 1. Background Wall (Warm dusty Victory Mansions shadow -> cold CRT gray -> crimson pressure)
+        const bgR = Math.round(11 + incineratorFlash * 38 + strainPressure * 24 - hollowCalm * 4);
+        const bgG = Math.round(13 + hollowCalm * 12 - strainPressure * 4);
+        const bgB = Math.round(15 + hollowCalm * 14 - strainPressure * 6);
+        ctx.fillStyle = `rgb(${bgR}, ${bgG}, ${bgB})`;
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. The Unblinking Telescreen Iris (Tracks user's cursor subtly in the background)
+        const eyeX = W * 0.5 + (smoothX - 0.5) * 70;
+        const eyeY = H * 0.44 + (smoothY - 0.5) * 45;
+        // Aperture narrows when vocabulary shrinks or strain increases!
+        const apertureScale = 0.42 + lexiconRemaining * 0.58 - strainPressure * 0.22;
+        const baseR = Math.min(W, H) * 0.38 * Math.max(0.25, apertureScale);
+
+        // Outer concentric surveillance rings
+        for (let ring = 1; ring <= 4; ring++) {
+          const r = baseR * (0.45 + ring * 0.24);
+          ctx.strokeStyle = surveillanceLevel > 0.6
+            ? `rgba(217, 72, 59, ${0.14 / ring + strainPressure * 0.08})`
+            : hollowCalm > 0.5
+              ? `rgba(104, 184, 164, ${0.14 / ring})`
+              : `rgba(226, 169, 84, ${0.10 / ring})`;
+          ctx.lineWidth = ring === 2 ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.arc(eyeX, eyeY, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Crosshair calibration ticks following cursor
+        ctx.strokeStyle = `rgba(237, 232, 220, ${0.06 + surveillanceLevel * 0.08})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(eyeX - baseR * 1.15, eyeY);
+        ctx.lineTo(eyeX - baseR * 0.62, eyeY);
+        ctx.moveTo(eyeX + baseR * 0.62, eyeY);
+        ctx.lineTo(eyeX + baseR * 1.15, eyeY);
+        ctx.moveTo(eyeX, eyeY - baseR * 1.15);
+        ctx.lineTo(eyeX, eyeY - baseR * 0.62);
+        ctx.moveTo(eyeX, eyeY + baseR * 0.62);
+        ctx.lineTo(eyeX, eyeY + baseR * 1.15);
+        ctx.stroke();
+
+        // 3. Acoustic / Linguistic Freedom Waveform across horizon (Flattens as Newspeak compresses!)
+        ctx.save();
+        ctx.beginPath();
+        const waveAmp = (18 + lexiconRemaining * 46) * (1 - hollowCalm * 0.72) + strainPressure * 24;
+        const waveFreq = 0.008 + (1 - lexiconRemaining) * 0.015;
+        for (let x = 0; x <= W; x += 10) {
+          const harmonic =
+            Math.sin(x * waveFreq + t * 1.8) * waveAmp +
+            Math.sin(x * waveFreq * 2.7 - t * 1.1) * (waveAmp * 0.45 * lexiconRemaining) +
+            (strainPressure > 0.2 ? (Math.random() - 0.5) * 16 * strainPressure : 0);
+          const y = H * 0.5 + harmonic;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = strainPressure > 0.4
+          ? 'rgba(217, 72, 59, 0.24)'
+          : hollowCalm > 0.5
+            ? 'rgba(104, 184, 164, 0.2)'
+            : `rgba(226, 169, 84, ${0.12 + lexiconRemaining * 0.14})`;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. Rising Ash & Memory Hole Embers
+        const emberHeat = incineratorFlash + (currentPhase === 2 ? 0.35 : 0.05);
+        for (let i = 0; i < embers.length; i++) {
+          const e = embers[i];
+          e.y += e.vy * (0.6 + emberHeat * 2.2) * dt;
+          e.x += (e.vx + Math.sin(t + i) * 6) * dt;
+          if (e.y < -10) {
+            e.y = H + 10;
+            e.x = Math.random() * W;
+          }
+          ctx.fillStyle = incineratorFlash > 0.2
+            ? `rgba(255, 128, 72, ${e.alpha * (1 + incineratorFlash * 2)})`
+            : `rgba(220, 214, 200, ${e.alpha * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. Claustrophobic Vignette (Tightens as Newspeak shrinks thought or Room 101 pressure builds)
+        const innerStop = Math.max(18, 42 - (1 - lexiconRemaining) * 16 - strainPressure * 14);
+        const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * (innerStop / 100), W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, `rgba(2, 3, 4, ${0.72 + (1 - lexiconRemaining) * 0.18 + strainPressure * 0.12})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        requestAnimationFrame(render);
+      }
+
+      /* =====================================================================
+         10. NAVIGATION & CONTROLS
+         ===================================================================== */
+      const curtain = document.getElementById('curtain');
+      const btnEnter = document.getElementById('btnEnter');
+      const btnVoice = document.getElementById('btnVoice');
+      const btnScore = document.getElementById('btnScore');
+      const btnCaptions = document.getElementById('btnCaptions');
+      const narrationDock = document.getElementById('narrationDock');
+
+      function switchMovement(idx) {
+        currentPhase = idx;
+        clearSplitTimer();
+        strainPressure = 0;
+        hollowCalm = 0;
+        if (idx !== 3) relaxTelescreen();
+
+        document.querySelectorAll('.movement-panel').forEach((panel, i) => {
+          panel.classList.toggle('active', i === idx);
+        });
+        document.querySelectorAll('.phase-btn').forEach((btn) => {
+          btn.classList.toggle('current', Number(btn.dataset.phase) === idx);
+        });
+
+        const m = MOVEMENTS[idx];
+        speakInsight(m.tag, m.caption, m.speech, m.tone, false);
+      }
+
+      btnEnter.addEventListener('click', () => {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        started = true;
+        curtain.classList.add('hidden');
+        switchMovement(0);
+      });
+
+      document.querySelectorAll('.phase-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!started) {
+            initAudio();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            started = true;
+            curtain.classList.add('hidden');
+          }
+          switchMovement(Number(btn.dataset.phase));
+        });
+      });
+
+      btnVoice.addEventListener('click', () => {
+        voiceOn = !voiceOn;
+        btnVoice.classList.toggle('active', voiceOn);
+        btnVoice.textContent = voiceOn ? 'Narrator: On' : 'Narrator: Off';
+        if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      });
+
+      btnScore.addEventListener('click', () => {
+        scoreOn = !scoreOn;
+        btnScore.classList.toggle('active', scoreOn);
+        btnScore.textContent = scoreOn ? 'Sound: On' : 'Sound: Off';
+      });
+
+      btnCaptions.addEventListener('click', () => {
+        captionsOn = !captionsOn;
+        btnCaptions.classList.toggle('active', captionsOn);
+        btnCaptions.textContent = captionsOn ? 'Text: On' : 'Text: Off';
+        narrationDock.classList.toggle('hidden-captions', !captionsOn);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        pointerX = e.clientX / Math.max(1, W);
+        pointerY = e.clientY / Math.max(1, H);
+      });
+
+      window.addEventListener('resize', resize);
+      buildLexicon();
+      renderSlips();
+      resize();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
