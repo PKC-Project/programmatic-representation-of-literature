@@ -794,14 +794,11 @@
         if (!voices.length) loadVoices();
         const en = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
         if (!en.length) return null;
-        const ranked = [...en].sort((a, b) => {
-          const score = (v) => {
-            let s = 0;
-            if (/natural|neural|google us|google uk|samantha|daniel|karen|serena|arthur|martha/i.test(v.name)) s += 4;
-            if (/en-gb/i.test(v.lang)) s += 1;
-            if (v.localService) s += 1;
-            return s;
-          };
+        // Match Orwell's reliable voice selection (avoid broken en-GB/Siri stub boosts and lang mismatches)
+        const safe = en.filter((v) => !/arthur|martha|siri/i.test(v.name));
+        const pool = safe.length ? safe : en;
+        const ranked = [...pool].sort((a, b) => {
+          const score = (v) => (/natural|neural|google|samantha|daniel|karen|serena/i.test(v.name) ? 3 : 0);
           return score(b) - score(a);
         });
         return ranked[0];
@@ -812,7 +809,44 @@
       const actionPromptEl = document.getElementById('actionPrompt');
       const hudMovementEl = document.getElementById('hudMovement');
 
+      let currentUtterance = null;
+      let speakTimer = null;
+      let lastSpokenText = '';
+      let lastSpokenTone = 'emerald';
+
+      function speakWithFallback(spokenText, tone, useDefaultVoice = false) {
+        if (!voiceOn || !('speechSynthesis' in window) || !spokenText) return;
+        const synth = window.speechSynthesis;
+        const utter = new SpeechSynthesisUtterance(spokenText);
+        const v = useDefaultVoice ? null : selectEnglishVoice();
+        if (v) {
+          utter.voice = v;
+          utter.lang = v.lang || 'en-US';
+        } else {
+          utter.lang = 'en-US';
+        }
+        utter.rate = tone === 'reality' ? 0.88 : 0.91;
+        utter.pitch = tone === 'reality' ? 0.90 : 0.95;
+        utter.volume = 0.96;
+
+        utter.onerror = (ev) => {
+          if (!useDefaultVoice && ev && ev.error !== 'interrupted' && ev.error !== 'canceled') {
+            speakWithFallback(spokenText, tone, true);
+          }
+        };
+        utter.onend = () => {
+          if (currentUtterance === utter) currentUtterance = null;
+        };
+
+        currentUtterance = utter;
+        if (synth.paused) synth.resume();
+        synth.speak(utter);
+      }
+
       function deliverInterpretation(tag, captionHtml, spokenText, tone, promptText) {
+        lastSpokenText = spokenText;
+        lastSpokenTone = tone;
+
         // Update captions cleanly
         insightTagEl.textContent = tag;
         insightTagEl.style.color =
@@ -833,17 +867,22 @@
           actionPromptEl.classList.remove('faded');
         }
 
-        // Speak via Web Speech API
+        // Speak via Web Speech API (synchronous when idle for Safari/Chrome gesture rules; brief delay only after cancel)
         if (!voiceOn || !('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(spokenText);
-        utter.lang = 'en-US';
-        const v = selectEnglishVoice();
-        if (v) utter.voice = v;
-        utter.rate = tone === 'reality' ? 0.88 : 0.91;
-        utter.pitch = tone === 'reality' ? 0.90 : 0.95;
-        utter.volume = 0.95;
-        window.speechSynthesis.speak(utter);
+        const synth = window.speechSynthesis;
+        if (speakTimer) {
+          clearTimeout(speakTimer);
+          speakTimer = null;
+        }
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+          speakTimer = setTimeout(() => {
+            speakTimer = null;
+            speakWithFallback(spokenText, tone, false);
+          }, 45);
+        } else {
+          speakWithFallback(spokenText, tone, false);
+        }
       }
 
       function enterMovement(idx, speak = true) {
@@ -1301,15 +1340,15 @@
       const btnCaptions = document.getElementById('btnCaptions');
       const narrationDock = document.getElementById('narrationDock');
 
-      function startExperience() {
+      function startExperience(initialPhase = 0) {
         initAudio();
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         started = true;
         curtain.classList.add('hidden');
-        enterMovement(0, true);
+        enterMovement(initialPhase, true);
       }
 
-      btnEnter.addEventListener('click', startExperience);
+      btnEnter.addEventListener('click', () => startExperience(0));
 
       function toggleRealityMode() {
         if (!started) return;
@@ -1394,8 +1433,12 @@
       // Movement selector pills
       document.querySelectorAll('.phase-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (!started) startExperience();
-          enterMovement(Number(btn.dataset.phase), true);
+          const targetPhase = Number(btn.dataset.phase);
+          if (!started) {
+            startExperience(targetPhase);
+          } else {
+            enterMovement(targetPhase, true);
+          }
         });
       });
 
@@ -1404,8 +1447,15 @@
         voiceOn = !voiceOn;
         btnVoice.classList.toggle('active', voiceOn);
         btnVoice.textContent = voiceOn ? 'Narrator: On' : 'Narrator: Off';
-        if (!voiceOn && 'speechSynthesis' in window) {
+        if (!('speechSynthesis' in window)) return;
+        if (!voiceOn) {
+          if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
           window.speechSynthesis.cancel();
+        } else if (started) {
+          const m = MOVEMENTS[currentPhase];
+          const textToSpeak = lastSpokenText || (m ? m.speech : '');
+          const toneToUse = lastSpokenTone || (m ? m.tone : 'emerald');
+          if (textToSpeak) speakWithFallback(textToSpeak, toneToUse, false);
         }
       });
 
